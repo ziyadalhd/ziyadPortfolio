@@ -3,33 +3,24 @@ import type { ChatMessage } from "@/types/chat";
 import { normalizeWhitespace } from "./text";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-// Measured against the real Arabic system prompt (Sept 2026), five questions
-// each, scored for عرنجية and length. A code model was writing the Arabic
-// prose and it showed: cohere/north-mini-code answered 3/5 clean at 367-585
-// chars and once emitted Chinese characters mid-sentence. Nemotron scored 4/5
-// at 188-370 and reads like a person. Qwen was the best writer of the three
-// but 3 of 5 calls came back 429, which matters more on a live page.
-const DEFAULT_MODEL = "nvidia/nemotron-3-super-120b-a12b:free";
-// Free models rate-limit from a shared pool and go 503 under load, and the
-// retry above only covers network faults. OpenRouter walks this list itself
-// when the primary errors, so a busy provider degrades to a slightly weaker
-// answer instead of an error card. Ordered by measured availability, not by
-// prose quality: qwen writes the best Arabic of the three but answered only
-// 2 of 5 calls, while north-mini answered 5 of 5. The API caps this list at
-// three entries in total, primary included.
+// Free models get withdrawn: in December 2026 all three previous choices
+// returned 404 at once and the twin went silent. When that happens, pick
+// replacements from https://openrouter.ai/models?max_price=0 and replay a few
+// Arabic questions. The model must accept `reasoning: { enabled: false }`
+// (GLM 5.3, Intellect 4 and Flint reject it).
+const DEFAULT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
+// OpenRouter walks this list itself when the primary errors, so a busy
+// provider degrades to a slightly weaker answer instead of an error card.
+// The API caps the list at three entries in total, primary included.
 const FALLBACK_MODELS = [
-  "qwen/qwen3.8-27b:free",
-  "cohere/north-mini-code:free",
+  "google/gemma-4-31b-it:free",
+  "nvidia/nemotron-3.5-lightning:free",
 ];
 const MODEL_TEMPERATURE = 0.5;
-// The length rule in the prompt is obeyed most of the time and ignored perhaps
-// once in three, when the model pads with generic filler until it runs out of
-// budget. So the budget is the real limit. Measured on this locale: a good
-// Arabic answer is 275-330 characters, and these models spend roughly four
-// characters per token, so ~75 tokens. 170 leaves better than 2x headroom for
-// a complete answer while capping a runaway near 700 characters instead of the
-// 1636 that 450 allowed.
-const MAX_TOKENS = 170;
+// A safety net, not the length control: the prompt asks for 45 words, and an
+// answer that hits this limit stops mid-word. Nemotron Ultra spends about one
+// token per 2.9 Arabic characters here, so 260 leaves room for roughly 750.
+const MAX_TOKENS = 260;
 const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_RETRIES = 1;
 

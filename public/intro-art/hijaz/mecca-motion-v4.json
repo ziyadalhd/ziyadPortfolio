@@ -1,0 +1,8 @@
+{
+  "source": "mecca-ascii-motion-v3.mp4",
+  "video": "mecca-motion-v4.mp4",
+  "mobileVideo": "mecca-motion-v4-mobile.mp4",
+  "poster": "mecca-motion-poster-v4.webp",
+  "mobilePoster": "mecca-motion-poster-v4-mobile.webp",
+  "processing": "H.264 at 3 Mbps (1600x636); mobile is the 42%-72% horizontal crop at 1.8 Mbps (592x784). Each poster is frame 0 of its video at WebP quality 72."
+}

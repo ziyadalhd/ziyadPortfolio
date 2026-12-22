@@ -28,7 +28,7 @@ test("the twin opens on demand, replies, resets and returns focus on close", asy
   await Promise.all([
     dialog
       .getByRole("button", {
-        name: "What are Ziyad's strongest technical skills?",
+        name: "What are your strongest skills?",
       })
       .click(),
     page.waitForResponse(/\/api\/digital-twin/),
@@ -36,9 +36,9 @@ test("the twin opens on demand, replies, resets and returns focus on close", asy
   await expect(
     dialog.getByText(/Ziyad focuses on mobile engineering/i),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "Reset chat" }).click();
+  await dialog.getByRole("button", { name: "New chat" }).click();
   await expect(
-    dialog.getByText(/Hi, I am Ziyad's Digital Twin/i),
+    dialog.getByText(/Hi, I'm the digital version of Ziyad/i),
   ).toBeVisible();
   await dialog
     .getByLabel("Ask about Ziyad's career")
@@ -53,6 +53,30 @@ test("the twin opens on demand, replies, resets and returns focus on close", asy
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
   await expect(opener).toBeFocused();
+});
+
+test("a project page asks the twin about that project once", async ({
+  page,
+}) => {
+  let requests = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("/api/digital-twin")) requests += 1;
+  });
+  await page.goto("/ar/projects/wasl");
+  const ask = page.getByRole("button", { name: "اسأل توأمي عن المشروع" });
+  await ask.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("حدّثني عن مشروع وصل")).toBeVisible();
+  await expect(
+    dialog.getByText(/Ziyad focuses on mobile engineering/i),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "إغلاق المحادثة" }).click();
+  await expect(dialog).not.toBeVisible();
+  await ask.click();
+  await expect(
+    dialog.getByText(/Ziyad focuses on mobile engineering/i),
+  ).toBeInViewport();
+  expect(requests).toBe(1);
 });
 
 test("header controls, all projects and WhatsApp stay reachable at 320px", async ({
@@ -122,7 +146,7 @@ test("saved dark theme applies before application scripts load", async ({
   await page.addInitScript(() =>
     localStorage.setItem("ziyad-spec-theme", "dark"),
   );
-  await page.route("**/_next/static/chunks/**", (route) => route.abort());
+  await page.route("**/_next/static/chunks/**/*.js", (route) => route.abort());
   await page.goto("/ar", { waitUntil: "domcontentloaded" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("body")).toHaveCSS(

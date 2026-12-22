@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
   FormEvent,
   KeyboardEvent,
@@ -17,6 +18,11 @@ import {
   MAX_HISTORY_MESSAGES,
   MAX_MESSAGE_CONTENT_LENGTH,
 } from "@/lib/request-validation";
+
+import { Icon } from "@/components/portfolio/Icon";
+import { TWIN_OPEN_EVENT } from "@/components/portfolio/TwinTrigger";
+import { personalInfo } from "@/data/portfolio";
+import { findMentionedProjects } from "@/lib/mentioned-projects";
 
 import { MessageContent } from "./DigitalTwinChat/renderMessageContent";
 
@@ -58,6 +64,13 @@ function createId() {
   return crypto.randomUUID();
 }
 
+/** Server errors are English and technical; visitors get localised guidance. */
+function errorMessage(status: number, errors: Dictionary["twin"]["errors"]) {
+  if (status === 429) return errors.busy;
+  if (status === 400) return errors.offTopic;
+  return errors.unavailable;
+}
+
 function loadStoredMessages(locale: Locale, greeting: string) {
   if (typeof window === "undefined") return createSeedMessages(greeting);
 
@@ -77,7 +90,9 @@ function loadStoredMessages(locale: Locale, greeting: string) {
     );
 
     return validMessages.length > 0
-      ? validMessages
+      ? validMessages.map((message) =>
+          message.isSeed ? { ...message, content: greeting } : message,
+        )
       : createSeedMessages(greeting);
   } catch {
     return createSeedMessages(greeting);
@@ -87,20 +102,41 @@ function loadStoredMessages(locale: Locale, greeting: string) {
 const MessageBubble = memo(function MessageBubble({
   message,
   roles,
+  locale,
+  streaming,
 }: {
   message: UiMessage;
   roles: Dictionary["twin"]["roles"];
+  locale: Locale;
+  streaming: boolean;
 }) {
+  const path = usePathname();
+  const projects =
+    message.role === "assistant" && !message.isSeed && !streaming
+      ? findMentionedProjects(message.content).filter(
+          ({ slug }) => !path?.endsWith(`/projects/${slug}`),
+        )
+      : [];
   return (
     <div
       className={`twin-message ${
         message.role === "user" ? "twin-user" : "twin-assistant"
       }`}
     >
-      <span className="twin-role">
+      <span className="sr-only">
         {message.role === "user" ? roles.user : roles.assistant}
       </span>
       <MessageContent content={message.content} />
+      {projects.length > 0 ? (
+        <div className="twin-links">
+          {projects.map((project) => (
+            <a key={project.slug} href={`/${locale}/projects/${project.slug}`}>
+              {project.name[locale]}
+              <Icon name="arrow" />
+            </a>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 });
@@ -108,9 +144,13 @@ const MessageBubble = memo(function MessageBubble({
 export function DigitalTwinChat({
   content,
   locale,
+  closeLabel,
+  onClose,
 }: {
   content: Dictionary["twin"];
   locale: Locale;
+  closeLabel: string;
+  onClose: () => void;
 }) {
   const [messages, setMessages] = useState<UiMessage[]>(() =>
     createSeedMessages(content.seedGreeting),
@@ -121,6 +161,7 @@ export function DigitalTwinChat({
   const [lastUserPrompt, setLastUserPrompt] = useState<string | null>(null);
   const [showDelayMessage, setShowDelayMessage] = useState(false);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const messagesRef = useRef(messages);
   const abortControllerRef = useRef<AbortController | null>(null);
   const storageReadyRef = useRef(false);
@@ -169,11 +210,28 @@ export function DigitalTwinChat({
       top: container.scrollHeight,
       behavior: "auto",
     });
-  }, [messages.length, lastMessageContentLength, loading]);
+  }, [messages.length, lastMessageContentLength, loading, error]);
 
   useEffect(() => {
     return () => abortControllerRef.current?.abort();
   }, []);
+
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const question = (event as CustomEvent<string | undefined>).detail;
+      const container = messagesContainerRef.current;
+      container?.scrollTo({ top: container.scrollHeight });
+      // On a phone the focus would raise the keyboard over the conversation.
+      if (window.matchMedia("(hover: hover) and (pointer: fine)").matches)
+        inputRef.current?.focus();
+      const asked = messagesRef.current.some(
+        (message) => message.content === question,
+      );
+      if (question && !asked) void sendMessage(question);
+    };
+    window.addEventListener(TWIN_OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(TWIN_OPEN_EVENT, onOpen);
+  });
 
   useEffect(() => {
     if (!loading) return;
@@ -184,12 +242,12 @@ export function DigitalTwinChat({
     };
   }, [loading]);
 
-  async function sendMessage(content: string, appendUserMessage = true) {
+  async function sendMessage(question: string, appendUserMessage = true) {
     abortControllerRef.current?.abort();
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
 
-    const userMessage = createMessage({ role: "user", content });
+    const userMessage = createMessage({ role: "user", content: question });
     const nextMessages = appendUserMessage
       ? [...messagesRef.current, userMessage]
       : messagesRef.current;
@@ -202,12 +260,13 @@ export function DigitalTwinChat({
       setMessages(nextMessages);
     }
 
-    setLastUserPrompt(content);
+    setLastUserPrompt(question);
     setInput("");
     setError(null);
     setStatus("sending");
 
     let pendingStreamingMsgId: string | null = null;
+    let failure = content.errors.unavailable;
 
     try {
       const streamingEnabled = supportsStreaming();
@@ -236,11 +295,11 @@ export function DigitalTwinChat({
 
         pendingStreamingMsgId = assistantMessage.id;
         setMessages((prev) => [...prev, assistantMessage]);
-        const streamedReply = await readTextStream(response.body, (content) => {
+        const streamedReply = await readTextStream(response.body, (text) => {
           setMessages((prev) =>
             prev.map((message) =>
               message.id === assistantMessage.id
-                ? { ...message, content }
+                ? { ...message, content: text }
                 : message,
             ),
           );
@@ -268,6 +327,8 @@ export function DigitalTwinChat({
       };
 
       if (!response.ok || !payload.reply) {
+        if (!response.ok)
+          failure = errorMessage(response.status, content.errors);
         throw new Error(payload.error ?? "Failed to get a response.");
       }
 
@@ -287,9 +348,7 @@ export function DigitalTwinChat({
         return;
       }
 
-      const message =
-        err instanceof Error ? err.message : "Unexpected request error.";
-      setError(message);
+      setError(failure);
       setStatus("error");
     } finally {
       if (abortControllerRef.current === abortController) {
@@ -340,53 +399,34 @@ export function DigitalTwinChat({
     void sendMessage(lastUserPrompt, false);
   }
 
+  const lastMessage = messages[messages.length - 1];
+  const waiting =
+    loading && !(lastMessage?.role === "assistant" && lastMessage.content);
+
   return (
     <div className="twin-shell">
-      <div className="twin-header">
+      <header className="twin-header">
+        <span className="twin-avatar" aria-hidden="true">
+          <Icon name="spark" />
+        </span>
         <div>
-          <h3>{content.panelTitle}</h3>
+          <h2>{content.panelTitle}</h2>
           <p>{content.panelSubtitle}</p>
         </div>
-        <button
-          type="button"
-          className="twin-reset"
-          onClick={resetChat}
-          aria-label={content.reset}
-          title={content.reset}
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="18"
-            height="18"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-            aria-hidden="true"
+        {hasUserMessage ? (
+          <button
+            type="button"
+            onClick={resetChat}
+            aria-label={content.reset}
+            title={content.reset}
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-            />
-          </svg>
+            <Icon name="reset" />
+          </button>
+        ) : null}
+        <button type="button" onClick={onClose} aria-label={closeLabel}>
+          <Icon name="close" />
         </button>
-      </div>
-
-      {!hasUserMessage ? (
-        <div className="twin-prompts">
-          {content.starterPrompts.map((prompt: string) => (
-            <button
-              key={prompt}
-              type="button"
-              onClick={() => void handleStarter(prompt)}
-              className="twin-prompt"
-            >
-              {prompt}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      </header>
 
       <div
         className="twin-messages"
@@ -395,91 +435,88 @@ export function DigitalTwinChat({
         role="log"
         ref={messagesContainerRef}
       >
-        {messages.map((message) => (
-          <MessageBubble
-            key={message.id}
-            message={message}
-            roles={content.roles}
-          />
-        ))}
-      </div>
+        {messages
+          .filter((message) => message.content)
+          .map((message) => (
+            <MessageBubble
+              key={message.id}
+              message={message}
+              roles={content.roles}
+              locale={locale}
+              streaming={loading && message === lastMessage}
+            />
+          ))}
 
-      {loading ? (
-        <p className="twin-status" role="status">
-          {showDelayMessage ? content.stillWorking : content.thinking}
-        </p>
-      ) : null}
+        {!hasUserMessage ? (
+          <div className="twin-prompts">
+            {content.starterPrompts.map((prompt: string) => (
+              <button
+                key={prompt}
+                type="button"
+                onClick={() => void handleStarter(prompt)}
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {waiting ? (
+          <p className="twin-waiting" role="status">
+            <span className="twin-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className={showDelayMessage ? undefined : "sr-only"}>
+              {showDelayMessage ? content.stillWorking : content.thinking}
+            </span>
+          </p>
+        ) : null}
+
+        {error ? (
+          <div className="twin-error" role="alert">
+            <p>{error}</p>
+            <div>
+              <button type="button" onClick={retryLastMessage}>
+                {content.retry}
+              </button>
+              <a
+                href={personalInfo.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {content.contact}
+              </a>
+            </div>
+          </div>
+        ) : null}
+      </div>
 
       <form className="twin-form" onSubmit={handleSubmit}>
         <label htmlFor="digital-twin-input" className="sr-only">
           {content.inputLabel}
         </label>
-        <div className="twin-form-row">
+        <div className="twin-composer">
           <textarea
             id="digital-twin-input"
+            ref={inputRef}
             value={input}
             onChange={(event) => setInput(event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={content.placeholder}
-            rows={3}
-            disabled={loading}
+            rows={1}
           />
           <button
             type="submit"
-            className="twin-send"
             disabled={!canSubmit}
             aria-label={loading ? content.sending : content.send}
           >
-            {loading ? (
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="18"
-                height="18"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-                aria-hidden="true"
-                style={{ animation: "spin 1s linear infinite" }}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                />
-              </svg>
-            ) : (
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="18"
-                height="18"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-                />
-              </svg>
-            )}
+            <Icon name="up" />
           </button>
         </div>
+        <p>{content.disclaimer}</p>
       </form>
-
-      {error ? (
-        <div className="twin-error" role="alert">
-          <p>{error}</p>
-          {lastUserPrompt ? (
-            <button type="button" onClick={retryLastMessage} disabled={loading}>
-              {content.retry}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
     </div>
   );
 }

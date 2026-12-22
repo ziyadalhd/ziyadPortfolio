@@ -33,7 +33,7 @@ test("the Thmanyah family loads and the contact actions share one design", async
       if (locale === "ar") {
         await expect(
           page.getByRole("heading", {
-            name: "أفهم الأفكار وأبني تجربتها",
+            name: "زياد الحضريتي",
             exact: true,
           }),
         ).toBeVisible();

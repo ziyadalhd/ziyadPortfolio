@@ -2,6 +2,7 @@ import type { SVGProps } from "react";
 import {
   ArrowUpRight,
   ArrowDown,
+  ArrowUp,
   ArrowLeft,
   Sun,
   Moon,
@@ -16,11 +17,13 @@ import {
   CodeXml,
   FileText,
   Download,
+  RotateCcw,
 } from "lucide-react";
 
 const icons = {
   arrow: ArrowUpRight,
   down: ArrowDown,
+  up: ArrowUp,
   back: ArrowLeft,
   sun: Sun,
   moon: Moon,
@@ -35,6 +38,7 @@ const icons = {
   code: CodeXml,
   file: FileText,
   download: Download,
+  reset: RotateCcw,
 } as const;
 
 export function Icon({

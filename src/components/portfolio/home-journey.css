@@ -70,18 +70,21 @@
   border-top: 1px solid var(--hair);
 }
 .journey-intro {
-  text-align: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 20px;
 }
 .journey-intro h2 {
   max-width: 23ch;
-  margin: 24px auto;
+  padding-bottom: 0.1em;
   font-size: clamp(32px, 4vw, 54px);
   line-height: 1.4;
   text-wrap: balance;
 }
 .journey-intro > p {
   max-width: 55ch;
-  margin-inline: auto;
+  text-wrap: pretty;
   color: var(--muted);
   line-height: 1.9;
 }
@@ -96,122 +99,92 @@
 .journey-tools {
   margin-top: 56px;
 }
-.logo-rail {
-  direction: ltr;
-  overflow: hidden;
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 5%,
-    #000 95%,
-    transparent
-  );
+.journey-list,
+.tool-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.logo-track {
-  display: flex;
-  width: max-content;
-  animation: logos-travel 44s linear infinite;
-  animation-play-state: paused;
-}
-.logo-rail[data-visible="true"] .logo-track {
-  animation-play-state: running;
-}
-.logo-group {
-  display: flex;
-  flex: none;
-}
-.logo-sequence {
-  display: flex;
-  flex: none;
-  align-items: stretch;
-  gap: 24px;
-  padding-right: 24px;
-}
-.logo-tile {
-  --tile-surface: var(--surface);
-  position: relative;
-  isolation: isolate;
+.journey-list {
   display: grid;
-  place-items: center;
-  flex: none;
-  overflow: hidden;
-  width: 128px;
-  height: 128px;
-  border: 1px solid color-mix(in srgb, var(--muted) 22%, transparent);
-  border-radius: 22px;
-  background: var(--tile-surface);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
 }
-.logo-tile::before {
-  content: "";
-  position: absolute;
-  inset: -50%;
-  background: conic-gradient(
-    from 0deg,
-    transparent 65%,
-    #b5bcc4 78%,
-    #f5f7fa 83%,
-    transparent 92%
-  );
-  animation: silver-orbit 8s linear infinite;
-  animation-play-state: paused;
-  opacity: 0.65;
-  transition: opacity 180ms ease;
+.journey-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 24px;
+  border: 1px solid var(--hair);
+  border-radius: 24px;
+  background: var(--paper);
 }
-.logo-tile::after {
-  content: "";
-  position: absolute;
-  inset: 1px;
-  border-radius: 20px;
-  background: var(--tile-surface);
+.journey-entry h4 {
+  font: 700 20px/1.5 var(--serif);
 }
-.logo-tile > :not(.sr-only) {
-  position: relative;
-  z-index: 1;
+.journey-entry p {
+  color: var(--muted);
 }
-.logo-rail[data-visible="true"] .logo-tile::before {
-  animation-play-state: running;
+.journey-entry bdi {
+  color: var(--muted);
+  font-size: 14px;
 }
-.logo-tile:nth-child(even)::before {
-  animation-delay: -4s;
+.journey-section .journey-detail {
+  margin-top: 12px;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.8;
 }
-.organization {
-  width: 168px;
-  height: 168px;
-}
-.organization.municipality {
-  --tile-surface: #fffefa;
-}
-.organization.university {
-  --tile-surface: #1e5751;
+.journey-section .journey-note {
+  margin-top: 20px;
+  color: var(--muted);
 }
 .organization-logo {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  padding: 24px;
+  flex: none;
+  width: 88px;
+  height: 88px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #f3f4ef;
+}
+.organization-logo.university {
+  background: #1e5751;
 }
 .organization-logo img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-.organization-logo.university img {
-  max-height: 108px;
+/* The emblem ends a long wordmark that is unreadable at this size. */
+.organization-logo.municipality img {
+  object-fit: cover;
+  object-position: right;
+}
+.tool-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.tool-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px 10px 14px;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--paper);
+  direction: ltr;
+  font-size: 15px;
 }
 .tool-logo img {
-  width: 64px;
-  height: 64px;
+  width: 28px;
+  height: 28px;
   object-fit: contain;
 }
 :root[data-theme="dark"] .tool-logo[title="Vercel"] img,
 :root[data-theme="dark"] .tool-logo[title="Next.js"] img {
   filter: invert(1);
-}
-@keyframes silver-orbit {
-  to {
-    transform: rotate(1turn);
-  }
 }
 .journey-resume {
   display: flex;
@@ -221,38 +194,6 @@
 }
 :root[data-theme="dark"] .footer-links .brand-monochrome {
   filter: invert(1);
-}
-@keyframes logos-travel {
-  to {
-    transform: translateX(-50%);
-  }
-}
-@media (hover: hover) {
-  .logo-tile:hover::before {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .logo-track,
-  .logo-tile::before {
-    animation: none;
-  }
-  .logo-group + .logo-group,
-  .logo-sequence[aria-hidden="true"],
-  .organization[aria-hidden="true"] {
-    display: none;
-  }
-  .logo-rail {
-    overflow-x: auto;
-    mask-image: none;
-  }
-  .organizations-rail .logo-track {
-    min-width: 100%;
-    justify-content: center;
-  }
-  .logo-sequence {
-    padding-inline: 24px;
-  }
 }
 @media (min-width: 901px) {
   .hero-title.hero-person {
@@ -279,28 +220,33 @@
   .journey-section {
     padding-block: 64px;
   }
-  .organization {
-    width: 128px;
-    height: 128px;
+  .journey-intro,
+  .journey-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .journey-entry {
+    gap: 16px;
+    padding: 16px;
+  }
+  .journey-entry h4 {
+    font-size: 17px;
   }
   .organization-logo {
-    padding: 18px;
+    width: 64px;
+    height: 64px;
+    padding: 8px;
   }
-  .organization-logo.university img {
-    max-height: 86px;
-  }
-  .logo-sequence {
-    gap: 16px;
-    padding-right: 16px;
+  .tool-list {
+    gap: 8px;
   }
   .tool-logo {
-    width: 100px;
-    height: 100px;
-    border-radius: 22px;
+    padding: 8px 14px 8px 10px;
+    font-size: 14px;
   }
   .tool-logo img {
-    width: 54px;
-    height: 54px;
+    width: 24px;
+    height: 24px;
   }
 }
 @media (max-width: 360px) {

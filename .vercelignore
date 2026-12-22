@@ -1,0 +1,20 @@
+# Secrets stay on this computer; Vercel has its own copies.
+.env
+.env.*
+!.env.example
+
+node_modules
+.next
+.vercel
+.git
+out
+dist
+test-results
+playwright-report
+*.log
+
+# Sources and tools the site does not need to run.
+blender
+.agents
+.claude
+e2e

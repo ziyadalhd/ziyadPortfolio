@@ -4,7 +4,7 @@ import type { Locale } from "@/i18n/config";
 export type Localized<T = string> = Record<Locale, T>;
 
 export const personalInfo = {
-  name: "Ziyad Jaber Alhdriti",
+  name: "Ziyad Alhdriti",
   role: {
     en: "Software Engineering student, Full-Stack & Mobile Application Engineer",
     ar: "طالب هندسة برمجيات، مهندس تطبيقات ويب وجوال",
@@ -38,15 +38,15 @@ export const journey: {
   refClause?: string;
 }[] = [
   {
-    period: { en: "2026 - Present", ar: "2026 - حتى الآن" },
+    period: { en: "Jun 2026 - Dec 2026", ar: "يونيو 2026 - ديسمبر 2026" },
     tag: { en: "Professional experience", ar: "خبرة مهنية" },
     title: {
-      en: "Software Engineering / Business Analysis Intern - Holy Makkah Municipality",
-      ar: "متدرب هندسة برمجيات وتحليل أعمال - أمانة العاصمة المقدسة",
+      en: "Software Engineering Intern - Holy Makkah Municipality",
+      ar: "متدرب هندسة برمجيات - أمانة العاصمة المقدسة",
     },
     detail: {
-      en: "Analysing and documenting the requirements and business cycles behind digital services, modelling the procedures as process maps, and working inside cross-functional Agile teams to move them from paper into delivery.",
-      ar: "أحلّل متطلبات الخدمات الرقمية وأوثّقها، وأرسم مسارات العمل، وأشارك مع فرق متعددة التخصصات في تنفيذها وفق Agile.",
+      en: "Reviewed requirements (SRS) documents for municipal systems and turned them into clear user flows. Analysed a proposed platform and wrote its section of the business analysis document, defining the requirements for the development team.",
+      ar: "راجعت وثائق المتطلبات SRS للأنظمة البلدية وحوّلتها إلى مسارات استخدام واضحة. وحلّلت منصة مقترحة، وكتبت قسمها في وثيقة تحليل الأعمال لتحديد متطلباتها لفريق التطوير.",
     },
   },
   {
@@ -56,8 +56,8 @@ export const journey: {
       ar: "مشروع التخرج وصل - منصة جوال وخدمات خلفية",
     },
     detail: {
-      en: "Contributed to an integrated transportation and accommodation platform with a Flutter front-end, Spring Boot APIs, booking flows, ratings and admin operations.",
-      ar: "ساهمت في تطوير منصة للنقل والسكن الطلابي باستخدام Flutter وSpring Boot، مع الحجز والتقييم ولوحة الإدارة.",
+      en: "Built the Flutter front-end of a student transport and housing platform from Figma designs, and connected it to the team's Spring Boot API.",
+      ar: "بنيت واجهة Flutter لمنصة النقل والسكن الطلابي من تصاميم Figma، وربطتها بواجهات Spring Boot التي بناها الفريق.",
     },
     refClause: "4.3",
   },
@@ -292,15 +292,15 @@ export const projects: Project[] = [
     },
     highlights: {
       en: [
-        "Built cross-platform mobile screens from the system design and SRS documentation, supporting three roles: Student, Provider and Admin.",
-        "Integrated the Flutter front-end with Spring Boot REST APIs for data exchange, user flows and service operations.",
-        "Implemented the booking and service-request workflows that connect students with providers.",
+        "Turned Figma designs and the SRS documentation into Flutter screens for three roles: Student, Provider and Admin, covering booking, ratings and service management.",
+        "Connected the app to the Spring Boot REST API through one shared ApiClient and JSON models, with JWT-based routing in GoRouter.",
+        "Managed app state with Provider across the booking and user flows, and supported QA testing.",
         "The platform includes online payments, a wallet, real-time notifications and ratings, with separate Student, Provider and Admin roles.",
       ],
       ar: [
-        "بنيت شاشات جوال متعددة المنصات انطلاقًا من تصميم النظام ووثيقة المتطلبات SRS، بدعم ثلاثة أدوار: الطالب والمزوّد والمشرف.",
-        "ربطت واجهة Flutter بواجهات Spring Boot البرمجية لتبادل البيانات وإدارة مسارات المستخدم وعمليات الخدمة.",
-        "نفّذت مسارات الحجز وطلبات الخدمة التي تربط الطلاب بمزوّدي الخدمات.",
+        "حوّلت تصاميم Figma ووثيقة المتطلبات SRS إلى شاشات Flutter لثلاثة أدوار: الطالب والمزوّد والمشرف، تغطي الحجز والتقييم وإدارة الخدمات.",
+        "ربطت التطبيق بواجهات Spring Boot عبر ApiClient مشترك ونماذج JSON، مع تنقّل يعتمد على JWT في GoRouter.",
+        "أدرت حالة التطبيق بـ Provider في مسارات الحجز والمستخدم، وشاركت في اختبار الجودة.",
         "تضم المنصة الدفع الإلكتروني والمحفظة والتنبيهات الفورية والتقييمات، بأدوار مستقلة للطالب والمزوّد والمشرف.",
       ],
     },
@@ -310,8 +310,8 @@ export const projects: Project[] = [
         en: "Transport and housing are fragmented across platforms that do not fully address student needs around availability, cost and clear booking flows.",
       },
       role: {
-        ar: "طوّرت شاشات Flutter وربطتها بواجهات API، وساهمت في مسارات الحجز.",
-        en: "Contributed Flutter screens, API integration and booking workflows.",
+        ar: "حوّلت تصاميم Figma إلى شاشات Flutter، وربطتها بواجهات Spring Boot، وأدرت حالة التطبيق بـ Provider.",
+        en: "Turned Figma designs into Flutter screens, connected them to the Spring Boot API and managed app state with Provider.",
       },
       outcome: {
         ar: "مشروع تخرج جماعي للنقل والسكن الطلابي، اكتمل نهاية الفصل الثاني من العام الدراسي 2025–2026، ويشمل الحجز والدفع والمحفظة والتقييمات.",
@@ -319,16 +319,16 @@ export const projects: Project[] = [
       },
       process: {
         ar: [
-          "انطلقت من تصميم النظام ووثيقة المتطلبات SRS.",
+          "انطلقت من تصاميم Figma ووثيقة المتطلبات SRS.",
           "بنيت شاشات Flutter لأدوار الطالب والمزوّد والمشرف.",
-          "ربطت الشاشات بواجهات Spring Boot لتبادل البيانات.",
-          "نفّذت مسارات الحجز وطلبات الخدمة.",
+          "ربطت الشاشات بواجهات Spring Boot عبر ApiClient مشترك ونماذج JSON.",
+          "نفّذت مسارات الحجز، وأدرت الحالة بـ Provider والتنقّل بـ GoRouter وJWT، وشاركت في اختبار الجودة.",
         ],
         en: [
-          "Worked from the system design and SRS documentation.",
+          "Worked from the Figma designs and SRS documentation.",
           "Built Flutter screens for Student, Provider and Admin roles.",
-          "Connected screens to Spring Boot APIs for data exchange.",
-          "Implemented booking and service-request workflows.",
+          "Connected screens to the Spring Boot API through a shared ApiClient and JSON models.",
+          "Implemented the booking flows, managed state with Provider and routing with GoRouter and JWT, and supported QA testing.",
         ],
       },
       challenge: {
@@ -343,6 +343,9 @@ export const projects: Project[] = [
     stack: [
       "Flutter",
       "Dart",
+      "Provider",
+      "GoRouter",
+      "Figma",
       "Spring Boot",
       "Java",
       "REST APIs",
@@ -371,14 +374,14 @@ export const projects: Project[] = [
     },
     highlights: {
       en: [
-        "Learned Swift and SwiftUI while building a native iOS app.",
+        "Designed the app in Figma, and learned Swift and SwiftUI while building it.",
         "Persisted entries locally so progress survives across sessions.",
-        "Added bottle tracking, reminders and widgets for daily use.",
+        "Calculates daily water needs, tracks bottles, and adds reminders and a home screen widget.",
       ],
       ar: [
-        "تعلّمت Swift وSwiftUI ذاتيًا أثناء بناء تطبيق iOS.",
+        "صمّمت التطبيق في Figma، وتعلّمت Swift وSwiftUI ذاتيًا أثناء بنائه.",
         "حفظت الإدخالات محليًا ليبقى تقدّم المستخدم محفوظًا بين الجلسات.",
-        "أضفت متابعة العلب والتذكيرات والويدجت للاستخدام اليومي.",
+        "يحسب التطبيق الاحتياج اليومي من الماء ويتابع العلب، مع تذكيرات وويدجت للشاشة الرئيسية.",
       ],
     },
     caseStudy: {
@@ -387,8 +390,8 @@ export const projects: Project[] = [
         en: "Log water intake and track a daily goal without losing progress.",
       },
       role: {
-        ar: "بنيت التطبيق باستخدام SwiftUI، مع تسجيل الماء ومتابعة العلب والحفظ المحلي والتذكيرات والويدجت.",
-        en: "Built the SwiftUI interface, water and bottle tracking, local persistence, reminders and widgets.",
+        ar: "صمّمت التطبيق في Figma وبنيته بـ SwiftUI: حساب الاحتياج اليومي، ومتابعة العلب، والحفظ المحلي، والتذكيرات والويدجت.",
+        en: "Designed the app in Figma and built it with SwiftUI: daily water needs, bottle tracking, local storage, reminders and widgets.",
       },
       outcome: {
         ar: "تطبيق iOS يجمع تسجيل الماء ومتابعة العلب والهدف اليومي، والعمل مستمر.",
@@ -396,14 +399,14 @@ export const projects: Project[] = [
       },
       process: {
         ar: [
-          "تعلّمت Swift وSwiftUI أثناء بناء التطبيق.",
-          "بنيت حساب الهدف اليومي وتسجيل كميات الماء.",
+          "صمّمت الشاشات في Figma، وتعلّمت Swift وSwiftUI أثناء بناء التطبيق.",
+          "بنيت حساب الاحتياج اليومي من الماء وتسجيل الكميات.",
           "حفظت الإدخالات محليًا لاستعادة التقدّم بين الجلسات.",
           "أضفت متابعة العلب والتذكيرات والويدجت.",
         ],
         en: [
-          "Learned Swift and SwiftUI while building the app.",
-          "Built daily-goal calculation and water-entry tracking.",
+          "Designed the screens in Figma, and learned Swift and SwiftUI while building the app.",
+          "Built the daily water-need calculation and water-entry tracking.",
           "Persisted entries locally to retain progress across sessions.",
           "Added bottle tracking, reminders and widgets.",
         ],
@@ -417,7 +420,7 @@ export const projects: Project[] = [
         en: "Used SwiftUI for the iOS interface and kept data local, so users can start logging water without creating an account.",
       },
     },
-    stack: ["Swift", "SwiftUI", "Xcode", "Local Persistence"],
+    stack: ["Swift", "SwiftUI", "Xcode", "Figma", "Local Persistence"],
   },
 ];
 

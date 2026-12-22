@@ -4,15 +4,19 @@ test("scrolling at the top does not repeatedly rewrite the document state", asyn
   page,
 }) => {
   await page.goto("/ar");
-  await page.evaluate(() =>
-    document.dispatchEvent(
-      new WheelEvent("wheel", { deltaY: -100, bubbles: true }),
-    ),
-  );
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-input-mode",
-    "pointer",
-  );
+  // The page can finish loading before the listener is attached.
+  await expect(async () => {
+    await page.evaluate(() =>
+      document.dispatchEvent(
+        new WheelEvent("wheel", { deltaY: -100, bubbles: true }),
+      ),
+    );
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-input-mode",
+      "pointer",
+      { timeout: 200 },
+    );
+  }).toPass({ timeout: 5000 });
   await page.evaluate(() => {
     const root = document.documentElement;
     root.dataset.inputWrites = "0";
@@ -50,10 +54,9 @@ test("the glass header floats from the first frame and stays steady on scroll", 
       expect(before.x).toBeGreaterThan(0);
       expect(before.y).toBeGreaterThan(0);
       expect(before.x + before.width).toBeLessThan(width);
-      const scene = (await page.locator(".hero-art").boundingBox())!;
-      if (width > 900)
-        expect(scene.y).toBeGreaterThanOrEqual(before.y + before.height);
-      else expect(scene.y).toBe(0);
+      // The frame, not the artwork, which settles from a slight zoom.
+      const scene = (await page.locator(".intro-study-scene").boundingBox())!;
+      expect(scene.y).toBe(0);
       expect(scene.x).toBe(0);
       expect(scene.width).toBe(width);
       expect(

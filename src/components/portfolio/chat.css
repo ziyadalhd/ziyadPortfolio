@@ -1,255 +1,294 @@
 .twin-shell {
-  border: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .twin-header {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 12px 16px;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 16px;
   border-bottom: 1px solid var(--hair);
 }
 
-.twin-header h3 {
-  margin: 0;
-  font-family: var(--mono);
-  font-size: 14px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font-weight: 500;
-  color: var(--muted);
+.twin-header > div {
+  flex: 1;
+  min-width: 0;
+  margin-inline-start: 8px;
+}
+
+.twin-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.twin-header h2 {
+  font: 700 16px/1.6 var(--serif);
 }
 
 .twin-header p {
-  margin: 0.3rem 0 0;
-  font-size: 14px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--muted);
 }
 
-.twin-reset {
-  border-radius: 8px;
-  min-height: 44px;
+.twin-header button {
+  display: grid;
+  place-items: center;
+  flex: none;
   width: 44px;
-  border: 1px solid var(--rule);
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
   background: transparent;
   color: var(--ink);
   cursor: pointer;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  transition:
-    background 150ms ease,
-    color 150ms ease,
-    transform 160ms var(--ease-out);
-}
-
-.twin-prompts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-  margin: 0.85rem 16px 0;
-}
-
-.twin-prompt {
-  min-height: 44px;
-  border: 1px solid var(--hair);
-  border-radius: 8px;
-  padding: 0.4rem 0.85rem;
-  background: var(--surface);
-  color: var(--accent);
-  font-size: 14px;
-  font-family: var(--mono);
-  cursor: pointer;
-  text-align: start;
-  transition:
-    background var(--motion-quick) ease,
-    transform 160ms var(--ease-out);
 }
 
 .twin-messages {
-  margin-top: 1rem;
-  padding: 0 16px;
-  max-height: min(45dvh, 420px);
+  flex: 1;
+  min-height: 0;
+  padding: 20px 16px;
   overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  align-items: flex-start;
+  gap: 12px;
 }
 
-.twin-message p {
-  margin: 0;
-  line-height: 1.6;
-  color: var(--ink);
-  white-space: normal;
+.twin-message {
+  max-width: 88%;
+  padding: 11px 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.twin-assistant {
+  border-start-start-radius: 6px;
+}
+
+.twin-user {
+  align-self: flex-end;
+  border-end-end-radius: 6px;
+  background: var(--ink);
+  color: var(--bg);
 }
 
 .twin-content {
   display: grid;
-  gap: 0.5rem;
-  margin-top: 0.35rem;
+  gap: 8px;
 }
 
-.twin-content ul,
-.twin-content ol {
+.twin-message p {
   margin: 0;
-  padding-inline-start: 1.1rem;
+  line-height: 1.75;
+}
+
+.twin-content :is(ul, ol) {
   display: grid;
-  gap: 0.3rem;
-  color: var(--ink);
+  gap: 4px;
+  margin: 0;
+  padding-inline-start: 18px;
 }
 
-.twin-role {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--muted);
-  display: block;
-  margin-bottom: 4px;
-}
-
-.twin-user .twin-role {
-  color: var(--muted);
-}
-
-.twin-assistant .twin-role {
-  color: var(--accent);
-}
-
-.twin-form {
-  padding: 0 16px 16px;
-  margin-top: 0.9rem;
-}
-
-.twin-form-row {
+.twin-links {
   display: flex;
-  align-items: flex-end;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 10px 4px;
 }
 
-.twin-form textarea {
-  flex: 1;
-  min-height: 6rem;
-  border: 1px solid var(--hair);
-  border-radius: 12px;
-  background: var(--paper);
+.twin-links a,
+.twin-prompts button,
+.twin-error :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 99px;
+  background: var(--bg);
   color: var(--ink);
-  padding: 0.75rem;
-  resize: vertical;
-  font-size: 16px;
-  line-height: 1.5;
-  font-family: var(--serif);
-}
-
-.twin-form textarea:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-color: var(--accent);
-}
-
-.twin-send {
-  border-radius: 12px;
-  flex: none;
-  width: 48px;
-  min-height: 48px;
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--bg);
+  font: 500 14px/1.6 var(--serif);
+  text-align: start;
   cursor: pointer;
+  transition: background-color var(--motion-quick) ease;
+}
+
+.twin-links svg {
+  width: 16px;
+  height: 16px;
+}
+
+.twin-prompts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.twin-waiting {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 0;
-  transition:
-    opacity var(--motion-quick) ease,
-    transform 160ms var(--ease-out);
+  gap: 12px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 20px;
+  border-start-start-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
 }
 
-.twin-send:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.twin-dots {
+  display: flex;
+  gap: 5px;
+  padding-block: 6px;
+}
+
+.twin-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: twin-dot 1.2s ease-in-out infinite;
+}
+
+.twin-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.twin-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes twin-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+  }
+  30% {
+    opacity: 1;
+  }
 }
 
 .twin-error {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.7rem;
-  margin: 0 16px 16px;
-  font-size: 0.85rem;
-  color: var(--accent);
+  max-width: 88%;
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  border-start-start-radius: 6px;
+  font-size: 15px;
 }
 
 .twin-error p {
-  margin: 0;
+  margin: 0 0 12px;
+  line-height: 1.7;
 }
 
-.twin-error button {
-  min-height: 40px;
-  border: 1px solid var(--accent);
+.twin-error div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.twin-form {
+  padding: 4px 16px calc(12px + env(safe-area-inset-bottom));
+}
+
+.twin-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 5px;
+  padding-inline-start: 18px;
+  border: 1px solid var(--rule);
+  border-radius: 28px;
+  background: var(--paper);
+}
+
+.twin-composer:focus-within {
+  border-color: var(--ink);
+}
+
+/* The rounded frame carries the focus state for the borderless field. */
+.twin-composer textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 128px;
+  padding: 9px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
   background: transparent;
-  color: var(--accent);
-  cursor: pointer;
-  font: inherit;
-  padding: 0.35rem 0.7rem;
+  color: var(--ink);
+  /* Below 16px iOS zooms the page when the field takes focus. */
+  font: 16px/26px var(--serif);
+  field-sizing: content;
 }
 
-.twin-status {
-  margin: 0.7rem 16px 0;
+.twin-composer textarea::placeholder {
   color: var(--muted);
-  font-size: 0.85rem;
+  opacity: 1;
+}
+
+.twin-composer button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  cursor: pointer;
+  transition: opacity var(--motion-quick) ease;
+}
+
+.twin-composer button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.twin-form > p {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .twin-prompt:hover,
-  .twin-reset:hover {
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
-  }
-
-  .twin-send:hover:not(:disabled) {
-    opacity: 0.88;
+  .twin-header button:hover,
+  .twin-links a:hover,
+  .twin-prompts button:hover,
+  .twin-error :is(a, button):hover {
+    background: color-mix(in srgb, var(--ink) 8%, var(--bg));
   }
 }
 
 @media (max-width: 640px) {
-  /* Every inner block is inset by 16px on each side; on a phone that is
-     32px of a ~340px shell. */
-  .twin-header,
-  .twin-form {
-    padding-inline: 13px;
-  }
-
-  .twin-messages {
-    padding: 0 13px;
-  }
-
-  .twin-prompts,
-  .twin-error,
-  .twin-status {
-    margin-inline: 13px;
-  }
-
-  /* 96px tall beside a 151px-wide box was the worst of both. */
-  .twin-form textarea {
-    min-height: 4.5rem;
-  }
-
-  .twin-prompts {
-    display: grid;
-    grid-template-columns: 1fr;
-  }
-
-  .twin-prompt {
+  /* A sheet from the bottom keeps the field and close button under the thumb. */
+  .twin-dialog {
     width: 100%;
-    justify-content: flex-start;
-  }
-
-  .twin-messages {
-    max-height: min(38dvh, 360px);
+    height: min(88dvh, 720px);
+    margin-bottom: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
   }
 }

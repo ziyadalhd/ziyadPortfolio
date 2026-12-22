@@ -2,42 +2,33 @@
 
 import { useEffect, useRef } from "react";
 
-/** Decode video only while the opening is visible and motion is allowed. */
-export function HeroVideo() {
+/**
+ * The sources are in the server markup, so playback starts without waiting for
+ * hydration. This component only pauses the video when nobody can see it.
+ */
+export function HeroVideo({ art }: { art: string }) {
   const player = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const video = player.current!;
-    const scene = video.closest(".hero-art")!;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const bounds = scene.getBoundingClientRect();
-    let visible = bounds.bottom > 0 && bounds.top < innerHeight;
+    let visible = true;
     const sync = () => {
-      if (motion.matches || !visible || document.hidden) {
-        video.pause();
-        if (motion.matches) delete video.dataset.ready;
-        return;
-      }
-      if (!video.getAttribute("src"))
-        video.src = matchMedia("(max-width: 900px)").matches
-          ? "/intro-art/hijaz/mecca-ascii-motion-v3-mobile.mp4"
-          : "/intro-art/hijaz/mecca-ascii-motion-v3.mp4";
-      video.muted = true;
-      void video.play().catch(() => delete video.dataset.ready);
+      if (motion.matches || !visible || document.hidden) video.pause();
+      // Browsers may refuse autoplay; the still stays in place.
+      else void video.play().catch(() => {});
     };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       sync();
     });
-    observer.observe(scene);
+    observer.observe(video.parentElement!);
     motion.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
-    sync();
     return () => {
       observer.disconnect();
       motion.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
-      video.pause();
     };
   }, []);
 
@@ -49,14 +40,18 @@ export function HeroVideo() {
       loop
       muted
       playsInline
-      preload="none"
       aria-hidden="true"
-      onPlaying={(event) => {
-        event.currentTarget.dataset.ready = "true";
-      }}
-      onError={(event) => {
-        delete event.currentTarget.dataset.ready;
-      }}
-    />
+    >
+      <source
+        media="(prefers-reduced-motion: no-preference) and (max-width: 640px)"
+        src={`${art}-v4-mobile.mp4`}
+        type="video/mp4"
+      />
+      <source
+        media="(prefers-reduced-motion: no-preference)"
+        src={`${art}-v4.mp4`}
+        type="video/mp4"
+      />
+    </video>
   );
 }

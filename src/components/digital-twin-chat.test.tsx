@@ -9,7 +9,15 @@ import { DigitalTwinChat } from "./digital-twin-chat";
 // Render with the real dictionary, so these tests also assert that en.twin
 // supplies every key the component reads.
 const twin = en.twin;
-const renderChat = () => render(<DigitalTwinChat content={twin} locale="en" />);
+const renderChat = () =>
+  render(
+    <DigitalTwinChat
+      content={twin}
+      locale="en"
+      closeLabel="Close chat"
+      onClose={() => {}}
+    />,
+  );
 
 // In happy-dom, ReadableStream and TextDecoder are available, so supportsStreaming()
 // returns true and the component sends stream: true. JSON-content-type responses fall
@@ -74,11 +82,55 @@ describe("DigitalTwinChat", () => {
 
   it("resets the chat to the seeded greeting", async () => {
     const user = userEvent.setup();
+    vi.stubGlobal("fetch", makeJsonFetch("I build with Flutter."));
     renderChat();
 
-    await user.click(screen.getByRole("button", { name: /reset chat/i }));
+    await user.click(
+      screen.getByRole("button", { name: twin.starterPrompts[0] }),
+    );
+    await screen.findByText("I build with Flutter.");
+    await user.click(screen.getByRole("button", { name: twin.reset }));
 
+    expect(screen.queryByText("I build with Flutter.")).not.toBeInTheDocument();
     expect(screen.getByText(twin.seedGreeting)).toBeInTheDocument();
+  });
+
+  it("links the projects an answer mentions", async () => {
+    vi.stubGlobal("fetch", makeJsonFetch("I built the Wasl screens."));
+    const user = userEvent.setup();
+    renderChat();
+
+    await user.click(
+      screen.getByRole("button", { name: twin.starterPrompts[1] }),
+    );
+
+    expect(await screen.findByRole("link", { name: "Wasl" })).toHaveAttribute(
+      "href",
+      "/en/projects/wasl",
+    );
+  });
+
+  it("explains a failure in the visitor's language with a way to reach me", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 429,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({ error: "Too many requests." }),
+      }),
+    );
+    const user = userEvent.setup();
+    renderChat();
+
+    await user.click(
+      screen.getByRole("button", { name: twin.starterPrompts[0] }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      twin.errors.busy,
+    );
+    expect(screen.getByRole("link", { name: twin.contact })).toBeVisible();
   });
 
   it("removes empty streaming bubble when the stream returns no content", async () => {

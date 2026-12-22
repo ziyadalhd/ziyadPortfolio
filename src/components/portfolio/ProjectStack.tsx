@@ -40,9 +40,6 @@ export function ProjectStack({
             </span>
           ))}
         </h2>
-        <span>
-          <bdi>01 — {String(galleryProjects.length).padStart(2, "0")}</bdi>
-        </span>
       </header>
       <StackFlow>
         {galleryProjects.map((project, index) => {

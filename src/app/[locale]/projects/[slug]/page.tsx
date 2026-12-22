@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { ProjectCover } from "@/components/portfolio/ProjectCover";
 import { Icon } from "@/components/portfolio/Icon";
+import { TwinTrigger } from "@/components/portfolio/TwinTrigger";
 import { IrtiwaShowcase } from "@/components/spec/IrtiwaShowcase";
 import { weddingScreens } from "@/data/wedding-artwork";
 import { waslScreens } from "@/data/wasl-artwork";
@@ -46,7 +47,8 @@ export default async function ProjectPage({ params }: Props) {
   const { locale, slug } = await params;
   const project = projects.find((item) => item.slug === slug);
   if (!isLocale(locale) || !project) notFound();
-  const content = getDictionary(locale).spec.s4;
+  const { spec, twin } = getDictionary(locale);
+  const content = spec.s4;
   const study = project.caseStudy;
   const next =
     galleryProjects[
@@ -98,6 +100,14 @@ export default async function ProjectPage({ params }: Props) {
           </div>
         ))}
       </dl>
+      <section className="case-tools" aria-labelledby="tools-title">
+        <h2 id="tools-title">{content.dependencies}</h2>
+        <ul className="case-stack" dir="ltr">
+          {project.stack.map((tech) => (
+            <li key={tech}>{tech}</li>
+          ))}
+        </ul>
+      </section>
       {irtiwa ? (
         <>
           <IrtiwaShowcase locale={locale} content={content.irtiwa} />
@@ -204,12 +214,16 @@ export default async function ProjectPage({ params }: Props) {
             <p>{study.decision[locale]}</p>
           </div>
         </div>
-        <ul className="case-stack" dir="ltr" aria-label={content.dependencies}>
-          {project.stack.map((tech) => (
-            <li key={tech}>{tech}</li>
-          ))}
-        </ul>
       </details>
+      <div className="case-ask">
+        <TwinTrigger
+          label={twin.askAboutProject}
+          question={twin.projectQuestion.replace(
+            "{name}",
+            project.name[locale],
+          )}
+        />
+      </div>
       <a className="next-project" href={`/${locale}/projects/${next.slug}`}>
         <span className="eyebrow">{content.next}</span>
         <span className="next-project-label">

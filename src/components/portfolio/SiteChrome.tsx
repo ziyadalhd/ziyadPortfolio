@@ -143,6 +143,7 @@ export function SiteChrome({
         <div className="footer-main page-width">
           <div className="footer-invitation">
             <h2>{s.s7.heading}</h2>
+            <p className="footer-available">{s.hero.available}</p>
             <a
               className="contact-button footer-whatsapp"
               href={personalInfo.whatsapp}
@@ -225,17 +226,12 @@ export function SiteChrome({
           if (event.target === event.currentTarget) dialog.current?.close();
         }}
       >
-        <div className="twin-dialog-top">
-          <span>{s.s6.title}</span>
-          <button
-            type="button"
-            onClick={() => dialog.current?.close()}
-            aria-label={s.s6.close}
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-        <DigitalTwinChat locale={locale} content={dict.twin} />
+        <DigitalTwinChat
+          locale={locale}
+          content={dict.twin}
+          closeLabel={s.s6.close}
+          onClose={() => dialog.current?.close()}
+        />
       </dialog>
     </>
   );

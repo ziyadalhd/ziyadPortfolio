@@ -1,8 +1,8 @@
 export const en = {
   meta: {
-    title: "Ziyad Jaber Alhdriti | Software Engineer",
+    title: "Ziyad Alhdriti | Software Engineer",
     description:
-      "Portfolio of Ziyad Jaber Alhdriti, Software Engineering student and full-stack and mobile application engineer in Makkah, Saudi Arabia.",
+      "Portfolio of Ziyad Alhdriti, Software Engineering student and full-stack and mobile application engineer in Makkah, Saudi Arabia.",
     ogDescription:
       "Selected software projects by Ziyad Alhdriti. Web and mobile experiences, built with care.",
   },
@@ -15,29 +15,56 @@ export const en = {
   skipToContent: "Skip to content",
 
   twin: {
-    liveBadge: "Live",
-    panelTitle: "Digital Twin Chat",
-    panelSubtitle: "Ask about projects, skills, education, and career journey.",
+    panelTitle: "Ziyad's digital twin",
+    panelSubtitle: "An AI that answers about my work",
     seedGreeting:
-      "Hi, I am Ziyad's Digital Twin. Feel free to ask about my background, projects, skills, and career direction.",
+      "Hi, I'm the digital version of Ziyad. Ask me about my projects, experience or studies.",
     starterPrompts: [
-      "What are Ziyad's strongest technical skills?",
-      "Tell me about the Bayn Cultural Club platform.",
-      "What type of opportunities is he looking for?",
+      "What are your strongest skills?",
+      "Tell me about your graduation project",
+      "What opportunities are you looking for?",
     ],
+    askAboutProject: "Ask my twin about this",
+    projectQuestion: "Tell me about {name}",
     inputLabel: "Ask about Ziyad's career",
-    placeholder:
-      "Ask about experience, skills, projects, education, or goals...",
+    placeholder: "Type your question",
     send: "Send message",
     sending: "Sending…",
-    reset: "Reset chat",
-    thinking: "Digital Twin is thinking...",
-    stillWorking: "Still working — the AI service may be experiencing delays.",
+    reset: "New chat",
+    thinking: "Typing",
+    stillWorking: "This answer is taking longer than usual. One moment.",
     retry: "Retry",
+    contact: "Contact me directly",
+    disclaimer: "Answers are AI-generated and can be wrong.",
+    errors: {
+      unavailable:
+        "I can't answer right now. Try again or contact me directly.",
+      busy: "That's a lot of questions at once. Wait a minute, then try again.",
+      offTopic:
+        "I only answer about my projects, experience and studies. Try another question.",
+    },
     roles: {
       user: "You",
-      assistant: "Digital Twin",
+      assistant: "Digital twin",
     },
+  },
+
+  voyage: {
+    route: "Journey map",
+    begin: "Start the journey",
+    drag: "Drag the planet to turn it",
+    names: {
+      start: "Start",
+      station: "Experience",
+      skills: "Skills",
+      home: "Arrival",
+    },
+    web: "Web",
+    mobile: "Mobile",
+    skillsTitle: "I build for web and mobile",
+    arrivalTitle: "We made it. Ask me anything.",
+    arrivalBody:
+      "My digital twin knows my projects and experience, and answers right away.",
   },
 
   notFound: {
@@ -62,15 +89,14 @@ export const en = {
       switchToLight: "Light mode",
     },
     hero: {
-      name: "Ziyad Jaber Alhdriti",
+      name: "Ziyad Alhdriti",
       shortName: "Ziyad",
       firstName: "Ziyad",
       lastName: "Alhdriti",
       intro: "I understand ideas and build experiences",
       introLead: "I understand ideas",
       introStrong: "and build experiences",
-      greeting: "Hello, I’m",
-      role: "Web & mobile development",
+      role: "Web & mobile developer",
       explore: "Explore projects",
       sceneDescription:
         "An artistic composite inspired by archival photographs of Makkah, the Holy Mosque and rawashin, with a digital color treatment.",
@@ -78,12 +104,15 @@ export const en = {
         "Old Makkah, an artistic composite with a digital treatment",
       note: "For web and mobile, from the first idea to an app that feels easy to use.",
       available: "Open to opportunities",
+      showcase: "Quick introduction",
+      showcasePause: "Pause the introduction",
+      showcasePlay: "Play the introduction",
       location: "Makkah, Saudi Arabia",
     },
     s1: {
       heading: "About",
       intro: "From understanding the idea to building the experience",
-      body: "Software Engineering student at Umm Al-Qura University. I build web and mobile apps, turning requirements into clear, considered experiences.",
+      body: "I study Software Engineering at Umm Al-Qura University and build mobile apps with Flutter and SwiftUI, and web apps with Next.js. I start from the requirements, then build the screens and connect them to data.",
     },
     s2: {
       heading: "Education & experience",

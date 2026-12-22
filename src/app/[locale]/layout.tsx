@@ -57,7 +57,7 @@ export async function generateMetadata({
       title,
       description: ogDescription,
       url: `/${locale}`,
-      siteName: "Ziyad Jaber Alhdriti",
+      siteName: "Ziyad Alhdriti",
       type: "website",
       locale: LOCALE_OG[locale],
       alternateLocale: LOCALES.filter((l) => l !== locale).map(

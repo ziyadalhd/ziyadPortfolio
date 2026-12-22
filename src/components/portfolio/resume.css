@@ -5,15 +5,19 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: clamp(32px, 6vw, 88px);
-  align-items: center;
-  padding: clamp(28px, 5vw, 64px);
+  align-items: end;
+  padding: clamp(28px, 5vw, 64px) clamp(28px, 5vw, 64px) 0;
+  overflow: hidden;
   border: 1px solid var(--hair);
   border-radius: 28px;
   background: var(--surface);
 }
+.resume-copy {
+  padding-bottom: clamp(28px, 5vw, 64px);
+}
 .resume-format {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 .resume-copy h2 {
   margin-block: 16px;
@@ -25,7 +29,7 @@
 .resume-copy > p {
   max-width: 32ch;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1.8;
 }
 .resume-actions {
@@ -40,15 +44,17 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  font-size: 13px;
+  font-size: 15px;
 }
 .resume-paper {
   display: block;
   position: relative;
-  width: min(100%, 340px);
+  width: min(100%, 440px);
+  height: 340px;
+  overflow: hidden;
   justify-self: center;
   background: #fff;
-  border-radius: 8px;
+  border-radius: 16px 16px 0 0;
   outline: 1px solid #00000014;
   box-shadow:
     0 4px 8px #00000008,
@@ -59,20 +65,6 @@
   width: 100%;
   height: auto;
   border-radius: inherit;
-}
-.resume-preview-label {
-  position: absolute;
-  inset-inline: 16px;
-  bottom: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  padding-inline: 16px;
-  border-radius: 99px;
-  background: #252822;
-  color: #f8f8f5;
-  font-size: 12px;
 }
 @media (hover: hover) and (pointer: fine) {
   .resume-view:hover {
@@ -86,16 +78,22 @@
   }
   .resume-card {
     grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
-    padding: 24px;
+    gap: 28px;
+    padding: 24px 24px 0;
     border-radius: 24px;
+  }
+  .resume-copy {
+    padding-bottom: 0;
+  }
+  .resume-paper {
+    height: 260px;
   }
   .resume-copy h2 {
     margin-block: 12px;
     font-size: 34px;
   }
   .resume-copy > p {
-    font-size: 14px;
+    font-size: 16px;
   }
   .resume-actions {
     gap: 12px 20px;

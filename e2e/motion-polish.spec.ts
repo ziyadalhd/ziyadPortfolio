@@ -6,7 +6,9 @@ test("the hero video autoplays, loops, pauses offscreen and respects reduced mot
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/ar");
   const video = page.locator(".hero-video");
-  await expect(video).toHaveAttribute("data-ready", "true");
+  await expect
+    .poll(() => video.evaluate((el) => (el as HTMLVideoElement).readyState))
+    .toBeGreaterThanOrEqual(3);
   expect(
     await video.evaluate((el) => {
       const player = el as HTMLVideoElement;
@@ -40,11 +42,10 @@ test("the hero video autoplays, loops, pauses offscreen and respects reduced mot
     .poll(() => video.evaluate((el) => (el as HTMLVideoElement).paused))
     .toBe(true);
   await page.reload();
-  await expect(video).not.toHaveAttribute("src");
-  await expect(page.locator(".hero-art img")).toHaveAttribute(
-    "src",
-    "/intro-art/hijaz/mecca-motion-poster-v3.webp",
-  );
+  expect(
+    await video.evaluate((el) => (el as HTMLVideoElement).currentSrc),
+  ).toBe("");
+  await expect(page.locator(".hero-art img")).toBeVisible();
 });
 
 test("the dialog stays centered, prevents background scrolling and returns focus", async ({

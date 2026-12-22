@@ -24,11 +24,6 @@ html[lang="en"] .stack-study-heading h2 {
   display: inline-block;
   white-space: pre;
 }
-.stack-study-heading > span {
-  align-self: flex-end;
-  font: 11px var(--mono);
-  color: var(--muted);
-}
 .stack-study-flow {
   --stack-pin: calc(var(--header-height) + var(--header-float-top) * 2 + 12px);
   display: grid;
@@ -156,12 +151,12 @@ html[lang="en"] .stack-study-heading h2 {
 }
 .stack-study-identity bdi {
   margin-inline-start: auto;
-  font: 10px var(--mono);
+  font: 13px var(--mono);
   color: var(--muted);
 }
 .stack-study-description > p {
   margin-top: 12px;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.75;
   color: var(--muted);
 }
@@ -171,12 +166,12 @@ html[lang="en"] .stack-study-heading h2 {
 }
 .stack-study-role > span {
   display: block;
-  font-size: 10px;
+  font-size: 13px;
   color: var(--muted);
   margin-bottom: 9px;
 }
 .stack-study-role > p {
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.85;
 }
 .stack-study-bottom {
@@ -228,7 +223,8 @@ html[lang="en"] .stack-study-heading h2 {
   gap: 16px;
   min-height: 44px;
   flex: none;
-  font-size: 13px;
+  font-size: 15px;
+  font-weight: 500;
 }
 .stack-study-open svg {
   width: 22px;
@@ -323,7 +319,7 @@ html[data-input-mode="keyboard"] .stack-study-heading h2 > span {
     border-radius: 7px;
   }
   .stack-study-description > p {
-    font-size: 12px;
+    font-size: 15px;
     margin-top: 8px;
   }
   .stack-study-role {
@@ -334,7 +330,7 @@ html[data-input-mode="keyboard"] .stack-study-heading h2 > span {
     margin-bottom: 4px;
   }
   .stack-study-role > p {
-    font-size: 11px;
+    font-size: 14px;
     line-height: 1.75;
   }
   .stack-study-bottom {
@@ -348,7 +344,7 @@ html[data-input-mode="keyboard"] .stack-study-heading h2 > span {
   }
   .stack-study-open {
     gap: 8px;
-    font-size: 11px;
+    font-size: 14px;
     min-height: 44px;
   }
   .stack-study-open svg {

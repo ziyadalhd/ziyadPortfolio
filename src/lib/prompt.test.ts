@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { personalInfo } from "@/data/portfolio";
+
 import { CAREER_KNOWLEDGE, buildSystemPrompt } from "./prompt";
 
 describe("buildSystemPrompt", () => {
@@ -25,6 +27,17 @@ describe("buildSystemPrompt", () => {
   it("grounds both locales in the same career profile", () => {
     for (const locale of ["ar", "en"] as const) {
       expect(buildSystemPrompt(locale)).toContain(CAREER_KNOWLEDGE);
+    }
+  });
+
+  it("states which projects are not launched", () => {
+    expect(CAREER_KNOWLEDGE).toContain("Status: in development");
+  });
+
+  it("keeps private contact details out of the text sent to the model", () => {
+    for (const locale of ["ar", "en"] as const) {
+      expect(buildSystemPrompt(locale)).not.toContain(personalInfo.email);
+      expect(buildSystemPrompt(locale)).not.toContain(personalInfo.phone);
     }
   });
 

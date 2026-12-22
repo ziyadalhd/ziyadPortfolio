@@ -51,12 +51,8 @@ export function ResumeCard({ content }: { content: Dictionary["spec"]["s5"] }) {
             alt={content.previewAlt}
             width={1237}
             height={1600}
-            sizes="(max-width: 640px) 80vw, 400px"
+            sizes="(max-width: 640px) 80vw, 440px"
           />
-          <span className="resume-preview-label">
-            {content.annexView}
-            <Icon name="arrow" />
-          </span>
         </a>
       </div>
     </section>

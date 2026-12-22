@@ -2,8 +2,17 @@
 
 import { Icon } from "./Icon";
 
-/** Open the shared dialog from the contact actions. */
-export function TwinTrigger({ label }: { label: string }) {
+/** Tells the chat it became visible; `detail` optionally carries a question. */
+export const TWIN_OPEN_EVENT = "twin:open";
+
+/** Open the shared dialog, optionally asking a question straight away. */
+export function TwinTrigger({
+  label,
+  question,
+}: {
+  label: string;
+  question?: string;
+}) {
   return (
     <button
       className="twin-launcher"
@@ -15,6 +24,9 @@ export function TwinTrigger({ label }: { label: string }) {
         (
           document.getElementById("twin-dialog") as HTMLDialogElement
         ).showModal();
+        window.dispatchEvent(
+          new CustomEvent(TWIN_OPEN_EVENT, { detail: question }),
+        );
       }}
     >
       {label}
