@@ -50,15 +50,9 @@ export const ar: Dictionary = {
   },
 
   voyage: {
-    route: "خريطة الرحلة",
+    openMenu: "افتح القائمة",
+    closeMenu: "أغلق القائمة",
     begin: "ابدأ الرحلة",
-    drag: "اسحب الكوكب لتديره",
-    names: {
-      start: "البداية",
-      station: "الخبرة",
-      skills: "المهارات",
-      home: "الوصول",
-    },
     web: "الويب",
     mobile: "الجوال",
     skillsTitle: "أبني للويب والجوال",

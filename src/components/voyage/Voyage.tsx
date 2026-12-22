@@ -4,9 +4,16 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "@/components/portfolio/Icon";
 import { TwinTrigger } from "@/components/portfolio/TwinTrigger";
-import { journey, projects, skillCategories } from "@/data/portfolio";
+import {
+  journey,
+  personalInfo,
+  projects,
+  skillCategories,
+} from "@/data/portfolio";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/types";
+import { HelmetMenu } from "./HelmetMenu";
+import { StarryName } from "./StarryName";
 import { stops, type Stop } from "./stops";
 import type { VoyageWorld } from "./world/VoyageWorld";
 
@@ -15,11 +22,6 @@ import "./voyage.css";
 type Props = { locale: Locale; dict: Dictionary };
 
 const projectOf = (stop: Stop) => projects.find((p) => p.slug === stop.slug);
-
-function stopName(stop: Stop, { locale, dict }: Props) {
-  const names: Record<string, string> = dict.voyage.names;
-  return projectOf(stop)?.name[locale] ?? names[stop.kind];
-}
 
 /** Pinned sections hold the camera still; the gap between two is the flight. */
 function readTrack(sections: HTMLElement[]) {
@@ -53,7 +55,6 @@ export function Voyage({ locale, dict }: Props) {
     const sections = [
       ...page.querySelectorAll<HTMLElement>("[data-stop]"),
     ] as HTMLElement[];
-    const names = stops.map((stop) => stopName(stop, { locale, dict }));
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let world: VoyageWorld | undefined;
     let cancelled = false;
@@ -67,14 +68,25 @@ export function Voyage({ locale, dict }: Props) {
       world?.resize();
       sync();
     };
-    const move = (event: PointerEvent) =>
+    let forget = 0;
+    const move = (event: PointerEvent) => {
+      clearTimeout(forget);
       world?.setPointer(
         (event.clientX / innerWidth) * 2 - 1,
         1 - (event.clientY / innerHeight) * 2,
       );
+    };
+    // A lifted finger also "leaves" the page; keep looking at it for a moment.
+    const leave = (event: PointerEvent) => {
+      const wait = event.pointerType === "mouse" ? 0 : 1600;
+      clearTimeout(forget);
+      forget = window.setTimeout(() => world?.clearPointer(), wait);
+    };
     addEventListener("scroll", sync, { passive: true });
     addEventListener("resize", resize);
+    addEventListener("pointerdown", move, { passive: true });
     addEventListener("pointermove", move, { passive: true });
+    document.documentElement.addEventListener("pointerleave", leave);
     const release = turnByHand(page, (amount) => world?.spin(amount));
 
     void import("./world/VoyageWorld").then(async ({ VoyageWorld }) => {
@@ -82,7 +94,6 @@ export function Voyage({ locale, dict }: Props) {
       try {
         world = new VoyageWorld({
           canvas: canvas.current!,
-          names,
           rtl: locale === "ar",
           still,
           onReady: () => setReady(true),
@@ -100,29 +111,36 @@ export function Voyage({ locale, dict }: Props) {
       cancelled = true;
       removeEventListener("scroll", sync);
       removeEventListener("resize", resize);
+      removeEventListener("pointerdown", move);
       removeEventListener("pointermove", move);
+      clearTimeout(forget);
+      document.documentElement.removeEventListener("pointerleave", leave);
       release();
       world?.dispose();
     };
-  }, [locale, dict]);
+  }, [locale]);
 
   return (
     <main id="main-content" className="voyage" ref={root}>
       <div className="voyage-stage" data-ready={ready} aria-hidden="true">
         <canvas ref={canvas} />
       </div>
-      <nav className="voyage-route" aria-label={dict.voyage.route}>
-        {stops.map((stop, i) => (
-          <a
-            key={stop.id}
-            href={`#${stop.id}`}
-            aria-current={i === current ? "step" : undefined}
-            style={{ "--stop": stop.color } as React.CSSProperties}
-          >
-            <span>{stopName(stop, { locale, dict })}</span>
-          </a>
-        ))}
-      </nav>
+      <HelmetMenu
+        locale={locale}
+        dict={dict}
+        current={stops[current].id}
+        worlds={stops.flatMap((stop) => {
+          const project = projectOf(stop);
+          return project
+            ? {
+                id: stop.id,
+                name: project.name[locale],
+                color: stop.color,
+                world: `/space/${stop.kind}-mini.webp`,
+              }
+            : [];
+        })}
+      />
       {stops.map((stop) => (
         <section
           key={stop.id}
@@ -164,7 +182,6 @@ function StopText({ stop, locale, dict }: Props & { stop: Stop }) {
           >
             {dict.spec.s4.details}
           </a>
-          <span className="voyage-hint">{dict.voyage.drag}</span>
         </div>
       </Card>
     );
@@ -212,11 +229,28 @@ function StopText({ stop, locale, dict }: Props & { stop: Stop }) {
         <div className="voyage-actions">
           <TwinTrigger label={dict.spec.s6.open} />
         </div>
+        <p className="voyage-contact">
+          {[
+            [dict.spec.s7.contact, personalInfo.whatsapp],
+            [dict.spec.s7.emailLabel, `mailto:${personalInfo.email}`],
+            ["LinkedIn", personalInfo.linkedin],
+            ["GitHub", personalInfo.github],
+          ].map(([label, href]) => (
+            <a
+              key={label}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {label}
+            </a>
+          ))}
+        </p>
       </Card>
     );
   return (
     <Card>
-      <h1>{dict.spec.hero.name}</h1>
+      <StarryName name={dict.spec.hero.name} />
       <p className="voyage-lead">{dict.spec.hero.role}</p>
       <div className="voyage-actions">
         <a className="voyage-primary" href="#about">

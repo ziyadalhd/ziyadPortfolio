@@ -34,6 +34,8 @@ export function SiteChrome({
   children: ReactNode;
 }) {
   const path = usePathname();
+  // The space journey brings its own menu and ending.
+  const journey = path.endsWith("/preview/space");
   const dialog = useRef<HTMLDialogElement>(null);
   const s = dict.spec;
   const otherLocale = locale === "ar" ? "en" : "ar";
@@ -77,6 +79,7 @@ export function SiteChrome({
       <a href="#main-content" className="skip-link">
         {dict.skipToContent}
       </a>
+      {!journey && (
       <header className="site-header">
         <div className="header-shell">
           <a
@@ -138,7 +141,9 @@ export function SiteChrome({
           </div>
         </div>
       </header>
+      )}
       {children}
+      {!journey && (
       <footer id="contact" className="site-footer" aria-label={s.s7.heading}>
         <div className="footer-main page-width">
           <div className="footer-invitation">
@@ -217,6 +222,7 @@ export function SiteChrome({
           </a>
         </div>
       </footer>
+      )}
       <dialog
         id="twin-dialog"
         className="twin-dialog"

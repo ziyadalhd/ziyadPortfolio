@@ -30,6 +30,8 @@ void main() {
   vec3 normal = normalize(vNormalWorld);
   vec3 view = normalize(cameraPosition - vSpot);
   vec3 color = texture2D(surfaceMap, vUv).rgb;
+  // Push the painted colours, so they stay rich on pure black.
+  color = max(mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, 1.3), 0.0) * 1.15;
   float relief = (tone(vUv) - tone(vUv + vec2(0.0016, 0.0008))) * 2.2;
   float facing = dot(normal, sun);
   float day = smoothstep(-0.1, 0.55, facing + relief * smoothstep(-0.1, 0.3, facing));
@@ -86,7 +88,7 @@ void main() {
   float twinkle = 0.72 + 0.28 * sin(time * (0.6 + seed * 2.4) + seed * 90.0);
   vLight = twinkle * smoothstep(2.0, 9.0, away) * (1.0 - smoothstep(42.0, 55.0, away));
   vSeed = seed;
-  gl_PointSize = clamp((1.0 + pow(seed, 10.0) * 4.0) * 46.0 / away, 1.8, 6.5) * density;
+  gl_PointSize = clamp((1.0 + pow(seed, 9.0) * 5.0) * 46.0 / away, 2.0, 9.0) * density;
   gl_Position = projectionMatrix * spot;
 }`;
 
@@ -95,9 +97,9 @@ varying float vLight;
 varying float vSeed;
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
-  float shape = pow(max(1.0 - d, 0.0), 1.4);
+  float shape = pow(max(1.0 - d, 0.0), 1.4) + smoothstep(0.42, 0.2, d);
   vec3 color = mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.85, 0.7), fract(vSeed * 13.0));
-  gl_FragColor = vec4(color * shape * vLight * (1.7 + pow(vSeed, 8.0) * 3.0), 1.0);
+  gl_FragColor = vec4(color * shape * vLight * (1.1 + pow(vSeed, 6.0) * 2.0), 1.0);
 }`;
 
 /** The same stars drawn as streaks whose length follows the travel speed. */

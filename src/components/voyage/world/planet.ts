@@ -19,6 +19,9 @@ export type PlanetLook = {
   thickness?: number;
 };
 
+/** One shape for every world, so arriving at the next has nothing to upload. */
+const ball = new THREE.SphereGeometry(1, 128, 64);
+
 const dark = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
 dark.needsUpdate = true;
 
@@ -33,9 +36,8 @@ export class Planet {
     const sun = look.sun.clone().normalize();
     const air = new THREE.Color(look.air);
     const thickness = look.thickness ?? 1.045;
-    const detail = look.radius > 20 ? 160 : 72;
     this.globe = new THREE.Mesh(
-      new THREE.SphereGeometry(look.radius, detail, detail / 2),
+      ball,
       new THREE.ShaderMaterial({
         vertexShader: planetVertex,
         fragmentShader: planetFragment,
@@ -51,7 +53,7 @@ export class Planet {
       }),
     );
     const shell = new THREE.Mesh(
-      new THREE.SphereGeometry(look.radius * thickness, detail, detail / 2),
+      ball,
       new THREE.ShaderMaterial({
         vertexShader: planetVertex,
         fragmentShader: airFragment,
@@ -67,6 +69,8 @@ export class Planet {
         blending: THREE.AdditiveBlending,
       }),
     );
+    this.globe.scale.setScalar(look.radius);
+    shell.scale.setScalar(look.radius * thickness);
     this.group.rotation.z = look.tilt ?? 0.3;
     this.group.add(this.globe, shell);
   }

@@ -28,9 +28,8 @@ export class Sky {
     travel: { value: new THREE.Vector3() },
     density: { value: 1 },
   };
-  private readonly backdrop: THREE.Mesh;
 
-  constructor(count: number, nebula: THREE.Texture) {
+  constructor(count: number) {
     const random = randomizer(41);
     const spots = Float32Array.from(
       { length: count * 3 },
@@ -42,7 +41,7 @@ export class Sky {
     points.setAttribute("position", new THREE.BufferAttribute(spots, 3));
     points.setAttribute("seed", new THREE.BufferAttribute(seeds, 1));
 
-    const pairs = Math.floor(count / 7);
+    const pairs = Math.floor(count / 5);
     const lineSpots = new Float32Array(pairs * 6);
     const tails = new Float32Array(pairs * 2);
     for (let i = 0; i < pairs; i++) {
@@ -77,17 +76,7 @@ export class Sky {
         fragmentShader: streakFragment,
       }),
     );
-    this.backdrop = new THREE.Mesh(
-      new THREE.SphereGeometry(900, 48, 24),
-      new THREE.MeshBasicMaterial({
-        map: nebula,
-        side: THREE.BackSide,
-        depthWrite: false,
-        fog: false,
-      }),
-    );
-    this.backdrop.renderOrder = -10;
-    for (const item of [this.backdrop, stars, streaks]) {
+    for (const item of [stars, streaks]) {
       item.frustumCulled = false;
       this.group.add(item);
     }
@@ -99,10 +88,8 @@ export class Sky {
 
   update(time: number, camera: THREE.Vector3, travel: THREE.Vector3) {
     this.shared.time.value = time;
-    this.shared.drift.value.set(time * 0.55, time * 0.12, time * 1.5);
+    this.shared.drift.value.set(time * 0.4, time * 0.1, time * 1.1);
     this.shared.eye.value.copy(camera);
     this.shared.travel.value.copy(travel);
-    this.backdrop.position.copy(camera);
-    this.backdrop.rotation.y = time * 0.004;
   }
 }

@@ -3,24 +3,33 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { stops } from "../stops";
 import { Hologram } from "./hologram";
+import { softDot } from "./scenery";
 
-/** Palm emitter and pack nozzles, measured in the Blender model. */
-const EMITTER = new THREE.Vector3(0.2445, 1.24, 0.356);
+/** Spots measured in the Blender model. */
+const EMITTER = new THREE.Vector3(0.2445, 1.25, 0.356);
 const NOZZLES = [-0.1, 0.1].map((x) => new THREE.Vector3(x, 1.03, -0.25));
+const CYAN = "#38b6ff";
+const AMBER = "#ff8a2a";
+const LAMPS: [part: string, spot: number[], color: string, size: number][] = [
+  ["Body", [-0.03, 0.4, 0.26], CYAN, 0.42],
+  ["Head", [-0.153, 0.314, 0.15], AMBER, 0.3],
+  ["Head", [0.153, 0.314, 0.15], AMBER, 0.3],
+];
 
-const mix = THREE.MathUtils.lerp;
+const { lerp: mix, clamp, damp } = THREE.MathUtils;
 
-/** The guide: idles at every stop, then turns and flies to the next one. */
+/** The guide: floats at every stop, watches the visitor, and flies between them. */
 export class Astronaut {
   readonly group = new THREE.Group();
   private readonly body = new THREE.Group();
   private readonly parts: Record<string, THREE.Object3D> = {};
-  private readonly flames: THREE.Mesh[] = [];
+  private readonly flames: THREE.Object3D[] = [];
   private readonly hologram: Hologram;
+  private readonly head = new THREE.Vector3();
+  private readonly gaze = new THREE.Vector2();
 
   constructor(
     model: GLTF,
-    names: string[],
     private readonly side: number,
   ) {
     model.scene.traverse((part) => {
@@ -31,88 +40,124 @@ export class Astronaut {
     model.scene.position.y = -1;
     this.body.position.y = 1;
 
-    this.hologram = new Hologram(names, side < 0);
+    const dot = softDot();
+    const halo = (color: string, opacity: number) =>
+      new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: dot,
+          color,
+          opacity,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          toneMapped: false,
+        }),
+      );
+    for (const [part, spot, color, size] of LAMPS) {
+      const lamp = halo(color, 0.75);
+      lamp.position.fromArray(spot);
+      lamp.scale.setScalar(size);
+      this.parts[part].add(lamp);
+    }
+    this.hologram = new Hologram(dot);
     this.hologram.group.position.copy(EMITTER);
     model.scene.add(this.hologram.group);
 
-    const flame = new THREE.ConeGeometry(0.045, 0.5, 20, 1, true);
-    flame.translate(0, -0.25, 0);
-    flame.rotateX(Math.PI);
-    flame.translate(0, -0.5, 0);
+    const cone = new THREE.ConeGeometry(0.045, 0.6, 18, 1, true);
+    cone.rotateX(Math.PI).translate(0, -0.3, 0);
     for (const nozzle of NOZZLES) {
-      const mesh = new THREE.Mesh(
-        flame,
-        new THREE.MeshBasicMaterial({
-          color: new THREE.Color(1.4, 2.6, 4),
-          transparent: true,
-          opacity: 0.55,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-        }),
+      const flame = new THREE.Group();
+      flame.add(
+        new THREE.Mesh(
+          cone,
+          new THREE.MeshBasicMaterial({
+            color: new THREE.Color(1.2, 2.4, 4),
+            transparent: true,
+            opacity: 0.6,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          }),
+        ),
       );
-      mesh.position.copy(nozzle);
-      this.flames.push(mesh);
-      model.scene.add(mesh);
+      const heat = halo("#4aa8ff", 0.9);
+      heat.scale.setScalar(0.5);
+      heat.position.y = -0.06;
+      flame.add(heat);
+      flame.position.copy(nozzle);
+      this.flames.push(flame);
+      model.scene.add(flame);
     }
     this.group.add(this.body);
   }
 
-  /** `fly` runs 0 → 1 → 0 between two stops. */
+  /** `fly` runs 0 → 1 → 0 between two stops; `pointer` is null when nobody points. */
   update(
     time: number,
+    delta: number,
     progress: number,
     fly: number,
-    aspect: number,
-    pointer: THREE.Vector2,
+    camera: THREE.PerspectiveCamera,
+    pointer: THREE.Vector2 | null,
   ) {
     const from = Math.min(Math.floor(progress), stops.length - 1);
     const to = Math.min(from + 1, stops.length - 1);
     const part = progress - from;
     const a = stops[from].pose;
     const b = stops[to].pose;
-    const tall = aspect < 0.8;
-    const narrow = tall ? 0.34 : Math.min(1, aspect / 1.6);
-    const back = tall ? 1.32 : 1;
-    const x = mix(a.x, b.x, part) * this.side * narrow;
+    const tall = camera.aspect < 0.8;
+    const narrow = tall ? 0.34 : Math.min(1, camera.aspect / 1.6);
+    const back = tall ? 1.3 : 1;
     const calm = 1 - fly;
 
     this.group.position.set(
-      x + Math.sin(time * 0.43) * 0.05 + fly * 0.5 * this.side,
-      mix(a.y, b.y, part) * (tall ? 0.94 : 1) +
-        Math.sin(time * 0.8) * 0.045 +
-        fly * 0.7,
+      mix(a.x, b.x, part) * this.side * narrow +
+        Math.sin(time * 0.4) * 0.03 +
+        fly * 0.5 * this.side,
+      mix(a.y, b.y, part) + Math.sin(time * 0.75) * 0.045 + fly * 0.7,
       mix(a.z, b.z, part) * back - fly * 1.3,
     );
     const turn = mix(a.turn, b.turn, part) * this.side;
     this.body.rotation.set(
-      mix(a.lean, b.lean, part) + Math.sin(time * 0.6) * 0.02 + fly * 1.12,
-      turn * calm + fly * Math.PI * this.side + pointer.x * 0.1 * calm,
-      Math.sin(time * 0.5) * 0.03 - fly * 0.16 * this.side,
+      mix(a.lean, b.lean, part) + Math.sin(time * 0.5) * 0.015 + fly * 1.12,
+      turn * calm + fly * Math.PI * this.side,
+      Math.sin(time * 0.45) * 0.025 - fly * 0.16 * this.side,
       "YXZ",
     );
 
-    const { Head, ArmLeft, ArmRight, LegLeft, LegRight } = this.parts;
+    // Only the head follows the visitor; the body keeps its pose.
+    this.watch(delta, camera, pointer);
+    const { Head, LegLeft, LegRight, ArmRight } = this.parts;
     Head.rotation.set(
-      -pointer.y * 0.14 * calm - fly * 0.5,
-      (pointer.x * 0.32 + Math.sin(time * 0.37) * 0.1) * calm,
+      -this.gaze.y * calm - fly * 0.5,
+      clamp(this.gaze.x - turn * 0.8, -0.8, 0.8) * calm,
       0,
+      "YXZ",
     );
-    ArmLeft.rotation.x = Math.sin(time * 0.8 + 1) * 0.02;
-    ArmRight.rotation.set(
-      Math.sin(time * 0.7) * 0.07 + fly * 0.5,
-      0,
-      Math.sin(time * 0.55) * 0.06,
-    );
-    LegLeft.rotation.x = Math.sin(time * 0.62) * 0.06 + fly * 0.35;
-    LegRight.rotation.x = Math.sin(time * 0.62 + 2) * 0.07 - fly * 0.05;
+    ArmRight.rotation.x = fly * 0.5;
+    LegLeft.rotation.x = 0.16 + Math.sin(time * 0.55) * 0.04 + fly * 0.2;
+    LegRight.rotation.x = -0.06 + Math.sin(time * 0.55 + 2) * 0.05;
 
-    this.hologram.group.visible = fly < 0.6;
-    this.hologram.group.scale.setScalar(Math.max(0.001, 1 - fly * 1.6));
-    this.hologram.update(time, progress, 0.12 - turn * calm * 0.75);
+    const near = stops[Math.round(progress)];
+    this.hologram.update(time, delta, calm, near.color);
     for (const flame of this.flames) {
-      const thrust = 0.05 + fly * (0.9 + Math.random() * 0.4);
-      flame.scale.set(0.6 + fly * 0.6, thrust, 0.6 + fly * 0.6);
+      flame.scale.set(1, 0.1 + fly * (1 + Math.sin(time * 41) * 0.12), 1);
       flame.visible = fly > 0.04;
     }
+  }
+
+  private watch(
+    delta: number,
+    camera: THREE.PerspectiveCamera,
+    pointer: THREE.Vector2 | null,
+  ) {
+    let x = 0;
+    let y = 0;
+    if (pointer) {
+      this.parts.Head.getWorldPosition(this.head).project(camera);
+      x = Math.atan((pointer.x - this.head.x) * camera.aspect) * 0.6;
+      y = clamp((pointer.y - this.head.y) * 0.3, -0.3, 0.2);
+    }
+    this.gaze.x = damp(this.gaze.x, x, 2.6, delta);
+    this.gaze.y = damp(this.gaze.y, y, 2.6, delta);
   }
 }

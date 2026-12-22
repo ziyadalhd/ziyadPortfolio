@@ -1,147 +1,135 @@
 import * as THREE from "three";
 
-import { stops } from "../stops";
+const { smoothstep } = THREE.MathUtils;
+const RADIUS = 0.155;
+const SHUT = 2.2;
+const OPEN = 7.5;
+const CYCLE = SHUT + OPEN;
 
-const WIDTH = 768;
-const HEIGHT = 512;
-
-/** Route points on the panel, one per stop. */
-const route = stops.map((_, i) => {
-  const along = i / (stops.length - 1);
-  return {
-    x: 84 + along * (WIDTH - 168),
-    y: HEIGHT * 0.56 + Math.sin(i * 1.9 + 0.5) * 104,
-  };
-});
-
-/** The floating map above the astronaut's palm; it follows the journey. */
+/** A little world of light that rises out of the palm, turns, and sinks back. */
 export class Hologram {
   readonly group = new THREE.Group();
-  private readonly context: CanvasRenderingContext2D;
-  private readonly texture: THREE.CanvasTexture;
-  private readonly panel: THREE.Mesh<
-    THREE.PlaneGeometry,
-    THREE.MeshBasicMaterial
-  >;
-  private drawnAt = -1;
+  private readonly world = new THREE.Group();
+  private readonly orbit = new THREE.Group();
+  private readonly beam: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  private readonly parts: { opacity: number; color: THREE.Color }[] = [];
+  private readonly strengths: number[] = [];
+  private readonly tint = new THREE.Color();
+  private readonly goal = new THREE.Color();
+  private clock = 0;
 
-  constructor(
-    private readonly names: string[],
-    private readonly rtl: boolean,
-  ) {
-    const canvas = document.createElement("canvas");
-    canvas.width = WIDTH;
-    canvas.height = HEIGHT;
-    this.context = canvas.getContext("2d")!;
-    this.texture = new THREE.CanvasTexture(canvas);
-    this.texture.colorSpace = THREE.SRGBColorSpace;
-    this.texture.anisotropy = 4;
+  constructor(dot: THREE.Texture) {
     const glow = {
       transparent: true,
       depthWrite: false,
-      side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
       toneMapped: false,
     };
-    this.panel = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.54, 0.36),
-      new THREE.MeshBasicMaterial({ ...glow, map: this.texture }),
-    );
-    this.panel.position.set(0.2, 0.25, 0.04);
-    const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.2, 0.022, 0.13, 40, 1, true),
-      new THREE.MeshBasicMaterial({ ...glow, color: "#1a6f9c", opacity: 0.2 }),
-    );
-    beam.scale.z = 0.35;
-    beam.position.set(0.04, 0.07, 0.02);
-    beam.rotation.z = -0.5;
-    this.group.add(this.panel, beam);
-  }
-
-  update(time: number, progress: number, facing: number) {
-    this.panel.position.y = 0.25 + Math.sin(time * 1.4) * 0.008;
-    this.panel.rotation.y = facing;
-    this.panel.material.opacity =
-      0.9 + 0.1 * Math.sin(time * 23) * Math.sin(time * 5);
-    if (time - this.drawnAt < 0.07) return;
-    this.drawnAt = time;
-    this.draw(time, progress);
-    this.texture.needsUpdate = true;
-  }
-
-  private draw(time: number, progress: number) {
-    const c = this.context;
-    const current = Math.round(progress);
-    c.clearRect(0, 0, WIDTH, HEIGHT);
-    c.save();
-    c.beginPath();
-    c.roundRect(6, 6, WIDTH - 12, HEIGHT - 12, 30);
-    c.fillStyle = "rgba(14, 62, 92, 0.5)";
-    c.fill();
-    c.strokeStyle = "rgba(110, 215, 255, 0.95)";
-    c.lineWidth = 4;
-    c.stroke();
-    c.clip();
-
-    c.strokeStyle = "rgba(90, 190, 235, 0.13)";
-    c.lineWidth = 2;
-    c.beginPath();
-    for (let x = 48; x < WIDTH; x += 48) c.rect(x, 0, 0.01, HEIGHT);
-    for (let y = 48; y < HEIGHT; y += 48) c.rect(0, y, WIDTH, 0.01);
-    c.stroke();
-    const sweep = ((time * 0.22) % 1.3) * HEIGHT;
-    const scan = c.createLinearGradient(0, sweep - 90, 0, sweep);
-    scan.addColorStop(0, "rgba(120, 220, 255, 0)");
-    scan.addColorStop(1, "rgba(120, 220, 255, 0.2)");
-    c.fillStyle = scan;
-    c.fillRect(0, sweep - 90, WIDTH, 90);
-
-    this.trace(progress);
-    route.forEach((spot, i) => {
-      const here = i === current;
-      c.beginPath();
-      c.arc(spot.x, spot.y, here ? 24 : 12, 0, Math.PI * 2);
-      c.fillStyle = i <= progress + 0.5 ? stops[i].color : "#2c6d8c";
-      c.fill();
-      if (!here) return;
-      const pulse = (time * 0.8) % 1;
-      c.beginPath();
-      c.arc(spot.x, spot.y, 26 + pulse * 34, 0, Math.PI * 2);
-      c.strokeStyle = `rgba(255, 255, 255, ${0.8 * (1 - pulse)})`;
-      c.lineWidth = 5;
-      c.stroke();
-    });
-
-    c.direction = this.rtl ? "rtl" : "ltr";
-    c.textAlign = this.rtl ? "right" : "left";
-    c.fillStyle = "#e9faff";
-    const family = getComputedStyle(document.body).fontFamily;
-    c.font = `600 56px ${family}`;
-    c.fillText(this.names[current], this.rtl ? WIDTH - 48 : 48, 88);
-    c.restore();
-  }
-
-  /** Dim line for the whole route, bright line for the part already travelled. */
-  private trace(progress: number) {
-    const c = this.context;
-    for (const [end, style, width] of [
-      [stops.length - 1, "rgba(110, 200, 240, 0.4)", 4],
-      [progress, "#ffffff", 7],
-    ] as const) {
-      c.beginPath();
-      c.moveTo(route[0].x, route[0].y);
-      for (let i = 1; i <= Math.ceil(end); i++) {
-        const part = Math.min(1, end - (i - 1));
-        const from = route[i - 1];
-        const to = route[i];
-        c.lineTo(
-          from.x + (to.x - from.x) * part,
-          from.y + (to.y - from.y) * part,
-        );
-      }
-      c.strokeStyle = style;
-      c.lineWidth = width;
-      c.stroke();
+    const spots: number[] = [];
+    for (let i = 0; i < 420; i++) {
+      const y = 1 - (2 * (i + 0.5)) / 420;
+      const width = Math.sqrt(1 - y * y);
+      const angle = i * 2.399963;
+      spots.push(Math.cos(angle) * width, y, Math.sin(angle) * width);
     }
+    const dots = new THREE.Points(
+      new THREE.BufferGeometry().setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(spots, 3),
+      ),
+      new THREE.PointsMaterial({ ...glow, map: dot, size: 0.05 }),
+    );
+    dots.scale.setScalar(RADIUS);
+    this.world.add(dots);
+    this.keep(dots.material, 1);
+
+    for (const [height, strength] of [
+      [-0.55, 0.45],
+      [0, 0.8],
+      [0.55, 0.45],
+    ]) {
+      const line = circle(Math.sqrt(1 - height ** 2) * RADIUS, glow);
+      line.position.y = height * RADIUS;
+      this.world.add(line);
+      this.keep(line.material, strength);
+    }
+    const path = circle(RADIUS * 1.55, glow);
+    this.keep(path.material, 0.9);
+    const moon = new THREE.Sprite(
+      new THREE.SpriteMaterial({ ...glow, map: dot }),
+    );
+    moon.scale.setScalar(0.09);
+    moon.position.x = RADIUS * 1.55;
+    this.keep(moon.material, 1);
+    this.orbit.add(path, moon);
+
+    this.beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.15, 0.018, 1, 40, 1, true).translate(
+        0,
+        0.5,
+        0,
+      ),
+      new THREE.ShaderMaterial({
+        ...glow,
+        side: THREE.DoubleSide,
+        uniforms: { color: { value: this.tint }, power: { value: 0 } },
+        vertexShader: `varying float rise; void main() { rise = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `uniform vec3 color; uniform float power; varying float rise; void main() { gl_FragColor = vec4(color * power * pow(1.0 - rise, 1.6), 1.0);\n#include <colorspace_fragment>\n}`,
+      }),
+    );
+    const tilt = new THREE.Group();
+    tilt.rotation.set(0.42, 0, 0.3);
+    tilt.add(this.orbit);
+    this.world.add(tilt);
+    this.group.add(this.beam, this.world);
   }
+
+  private keep(
+    material: { opacity: number; color: THREE.Color },
+    strength: number,
+  ) {
+    this.parts.push(material);
+    this.strengths.push(strength);
+  }
+
+  /** `calm` is 1 at a stop; travelling shuts it, and arriving opens it again. */
+  update(time: number, delta: number, calm: number, color: string) {
+    this.clock = calm < 0.7 ? SHUT - 0.35 : (this.clock + delta) % CYCLE;
+    const since = this.clock - SHUT;
+    const shut = smoothstep(since, OPEN - 0.9, OPEN);
+    const light = smoothstep(since, 0, 0.45) * (1 - shut) * calm;
+    const rise = smoothstep(since, 0.25, 1.35) * (1 - shut) * calm;
+    this.group.visible = light > 0.001;
+    if (!this.group.visible) return;
+
+    this.tint.lerp(this.goal.set(color), 1 - Math.exp(-delta * 5));
+    this.beam.scale.set(0.4 + rise * 0.6, 0.06 + rise * 0.24, 0.4 + rise * 0.6);
+    this.beam.material.uniforms.power.value = light * 0.5;
+    // A small overshoot makes it pop out rather than fade in.
+    this.world.scale.setScalar(
+      Math.max(0.001, rise + Math.sin(rise * Math.PI) * 0.16),
+    );
+    this.world.position.y = 0.04 + rise * 0.3 + Math.sin(time * 1.3) * 0.006;
+    this.world.rotation.y = time * 0.5 + (1 - rise) * 5;
+    this.orbit.rotation.y = time * 1.1;
+    this.parts.forEach((part, i) => {
+      part.opacity = this.strengths[i] * rise;
+      part.color.copy(this.tint);
+    });
+  }
+}
+
+function circle(radius: number, look: object) {
+  const spots = Array.from({ length: 73 }, (_, i) => {
+    const angle = (i / 72) * Math.PI * 2;
+    return new THREE.Vector3(
+      Math.cos(angle) * radius,
+      0,
+      Math.sin(angle) * radius,
+    );
+  });
+  return new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(spots),
+    new THREE.LineBasicMaterial(look),
+  );
 }

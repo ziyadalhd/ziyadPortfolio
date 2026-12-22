@@ -1,120 +1,12 @@
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-import { stops } from "../stops";
 import { randomizer } from "./sky";
 
 export type Moving = {
   group: THREE.Object3D;
   update: (time: number, delta: number) => void;
 };
-
-/** Hundreds of tumbling rocks, thickest beside the opening view. */
-export class Rocks {
-  readonly group = new THREE.Group();
-  private readonly items: {
-    mesh: THREE.InstancedMesh;
-    index: number;
-    home: THREE.Vector3;
-    axis: THREE.Vector3;
-    size: number;
-    speed: number;
-    phase: number;
-  }[] = [];
-  private readonly matrix = new THREE.Matrix4();
-  private readonly turn = new THREE.Quaternion();
-  private readonly spot = new THREE.Vector3();
-  private readonly scale = new THREE.Vector3();
-
-  constructor(
-    model: GLTF,
-    private readonly side: number,
-    count: number,
-  ) {
-    const shapes: THREE.Mesh[] = [];
-    model.scene.traverse((part) => {
-      if (part instanceof THREE.Mesh) shapes.push(part);
-    });
-    const stone = new THREE.MeshStandardMaterial({
-      color: "#7d7670",
-      roughness: 0.95,
-      vertexColors: true,
-      flatShading: true,
-    });
-    const each = Math.ceil(count / shapes.length);
-    const random = randomizer(77);
-    shapes.forEach((shape, kind) => {
-      const mesh = new THREE.InstancedMesh(shape.geometry, stone, each);
-      mesh.frustumCulled = false;
-      this.group.add(mesh);
-      for (let index = 0; index < each; index++) {
-        const opening = (index * shapes.length + kind) / count < 0.34;
-        this.items.push({
-          mesh,
-          index,
-          home: opening
-            ? new THREE.Vector3(
-                side * (1.8 + random() * 11),
-                -1.6 + random() * 7.5,
-                4 - random() * 22,
-              )
-            : this.along(random),
-          axis: new THREE.Vector3(
-            random() - 0.5,
-            random() - 0.5,
-            random() - 0.5,
-          ).normalize(),
-          size: opening
-            ? 0.05 + random() ** 3 * 0.42
-            : 0.12 + random() ** 4 * 1.7,
-          speed: 0.12 + random() * 0.5,
-          phase: random() * 100,
-        });
-      }
-    });
-  }
-
-  /** A spot beside the route, never on it. */
-  private along(random: () => number) {
-    const leg = Math.floor(random() * (stops.length - 1));
-    const from = new THREE.Vector3(...stops[leg].position);
-    const to = new THREE.Vector3(...stops[leg + 1].position);
-    // Keep to the outer side and to the top and bottom, clear of the words.
-    const angle =
-      this.side * (random() * 2.9 - 1.45) + (this.side < 0 ? Math.PI : 0);
-    const away = 6 + random() * 24;
-    return from
-      .lerp(to, 0.12 + random() * 0.76)
-      .add(
-        new THREE.Vector3(
-          Math.cos(angle) * away,
-          Math.sin(angle) * away * 0.7,
-          14,
-        ),
-      );
-  }
-
-  update(time: number) {
-    for (const item of this.items) {
-      const t = time * item.speed + item.phase;
-      this.turn.setFromAxisAngle(item.axis, t);
-      this.spot
-        .copy(item.home)
-        .add(
-          this.scale.set(
-            Math.sin(t * 0.31) * 0.7,
-            Math.sin(t * 0.43) * 0.45,
-            Math.cos(t * 0.27) * 0.7,
-          ),
-        );
-      this.scale.setScalar(item.size);
-      this.matrix.compose(this.spot, this.turn, this.scale);
-      item.mesh.setMatrixAt(item.index, this.matrix);
-    }
-    for (const mesh of this.group.children)
-      (mesh as THREE.InstancedMesh).instanceMatrix.needsUpdate = true;
-  }
-}
 
 /** Bayn's ring is a library: every fragment is a drifting book. */
 export function bookRing(radius: number, count: number): Moving {
@@ -154,7 +46,7 @@ export function bookRing(radius: number, count: number): Moving {
   return { group, update: (time) => void (books.rotation.y = time * 0.045) };
 }
 
-function softDot() {
+export function softDot() {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 64;
   const c = canvas.getContext("2d")!;
@@ -185,7 +77,7 @@ export function lanterns(radius: number, count: number): Moving {
     geometry,
     new THREE.PointsMaterial({
       map: softDot(),
-      color: new THREE.Color(2.6, 1.25, 0.5),
+      color: new THREE.Color(1.5, 0.62, 0.16),
       size: 0.34,
       transparent: true,
       depthWrite: false,
@@ -268,7 +160,7 @@ export function drops(radius: number, count: number): Moving {
   mesh.frustumCulled = false;
   const seeds = Array.from({ length: count }, () => ({
     angle: random() * Math.PI * 2,
-    away: radius * (1.28 + random() * 0.7),
+    away: radius * (1.22 + random() * 0.34),
     lift: (random() - 0.5) * 0.9,
     size: 0.03 + random() ** 3 * 0.17,
     speed: 0.08 + random() * 0.09,
@@ -365,7 +257,7 @@ export function constellation(): Moving {
       new THREE.Float32BufferAttribute(ends, 3),
     ),
     new THREE.LineBasicMaterial({
-      color: "#7fb7ff",
+      color: "#5aa9ff",
       transparent: true,
       opacity: 0.55,
       blending: THREE.AdditiveBlending,
@@ -389,7 +281,7 @@ export function constellation(): Moving {
     );
   group.add(
     lines,
-    shine(0, main, 0.52, 2),
+    shine(0, main, 0.85, 1.5),
     shine(main, stars.length / 3, 0.12, 1),
   );
   return {
@@ -398,7 +290,7 @@ export function constellation(): Moving {
       group.rotation.y = Math.sin(time * 0.22) * 0.2;
       group.rotation.x = Math.sin(time * 0.17) * 0.06;
       (lines.material as THREE.LineBasicMaterial).opacity =
-        0.45 + Math.sin(time * 1.3) * 0.14;
+        0.88 + Math.sin(time * 1.3) * 0.12;
     },
   };
 }

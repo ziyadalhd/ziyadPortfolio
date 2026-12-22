@@ -14,8 +14,13 @@ describe("the journey", () => {
     expect(new Set(stops.map((stop) => stop.id)).size).toBe(stops.length);
   });
 
-  it.each(["astronaut.glb", "station.glb", "rocks.glb", "home-surface.webp"])(
-    "ships %s",
-    (file) => expect(existsSync(`public/space/${file}`)).toBe(true),
+  it.each([
+    "astronaut.glb",
+    "station.glb",
+    "home-surface.webp",
+    "helmet.webp",
+    "bayn-mini.webp",
+  ])("ships %s", (file) =>
+    expect(existsSync(`public/space/${file}`)).toBe(true),
   );
 });

@@ -15,7 +15,7 @@ sys.path.insert(0, str(HERE))
 
 import kit  # noqa: E402
 from astronaut import build_astronaut  # noqa: E402
-from station import build_rocks, build_station  # noqa: E402
+from station import build_station  # noqa: E402
 
 
 def bake_shading(objects, samples=24):
@@ -55,7 +55,7 @@ def export(name, objects):
 def main():
     kit.DETAIL = 0.5
     chosen = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
-    for name, build in (("astronaut", build_astronaut), ("station", build_station), ("rocks", build_rocks)):
+    for name, build in (("astronaut", build_astronaut), ("station", build_station)):
         if chosen and name not in chosen:
             continue
         bpy.ops.wm.read_factory_settings(use_empty=True)

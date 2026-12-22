@@ -50,15 +50,9 @@ export const en = {
   },
 
   voyage: {
-    route: "Journey map",
+    openMenu: "Open the menu",
+    closeMenu: "Close the menu",
     begin: "Start the journey",
-    drag: "Drag the planet to turn it",
-    names: {
-      start: "Start",
-      station: "Experience",
-      skills: "Skills",
-      home: "Arrival",
-    },
     web: "Web",
     mobile: "Mobile",
     skillsTitle: "I build for web and mobile",

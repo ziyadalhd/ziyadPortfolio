@@ -1,20 +1,15 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 
 import { stops, type StopKind } from "../stops";
 import { Astronaut } from "./astronaut";
-import { Planet } from "./planet";
+import { Planet, type PlanetLook } from "./planet";
 import {
   bookRing,
   constellation,
   drops,
   lanterns,
   type Moving,
-  Rocks,
   route,
   station,
   sunGlow,
@@ -22,12 +17,13 @@ import {
 import { Sky } from "./sky";
 
 const PATH = "/space/";
-const HOME_RADIUS = 40;
+const HOME_RADIUS = 13;
 const smooth = THREE.MathUtils.smoothstep;
+/** Give scrolling a turn between two heavy steps. */
+const rest = () => new Promise((done) => setTimeout(done, 50));
 
 export type VoyageOptions = {
   canvas: HTMLCanvasElement;
-  names: string[];
   rtl: boolean;
   still: boolean;
   onReady: () => void;
@@ -42,22 +38,21 @@ export class VoyageWorld {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.1, 2000);
   private readonly rig = new THREE.Group();
+  private readonly suns = new Map<number, (amount: number) => void>();
   private readonly clock = new THREE.Timer();
+  private readonly pictures = new THREE.ImageBitmapLoader();
   private readonly side: number;
   private readonly planets = new Map<StopKind, Planet>();
   private readonly moving: { index: number; item: Moving }[] = [];
-  private readonly suns = new Map<number, (amount: number) => void>();
   private readonly subjects = stops.map(() => new THREE.Group());
-  private readonly keyLight = new THREE.DirectionalLight("#ffd9b0", 4);
-  private readonly fillLight = new THREE.DirectionalLight("#a9cdff", 1.7);
+  private readonly keyLight = new THREE.DirectionalLight("#ffe3c4", 3.4);
+  private readonly fillLight = new THREE.DirectionalLight("#3f9bff", 5);
   private readonly pointer = new THREE.Vector2();
   private readonly pointerGoal = new THREE.Vector2();
+  private pointing = false;
   private readonly lastSpot = new THREE.Vector3();
   private readonly travel = new THREE.Vector3();
-  private composer?: EffectComposer;
-  private bloom?: UnrealBloomPass;
   private sky?: Sky;
-  private rocks?: Rocks;
   private astronaut?: Astronaut;
   private readonly goal: Track = { position: 0, dwell: 0 };
   private readonly now: Track = { position: 0, dwell: 0 };
@@ -76,8 +71,8 @@ export class VoyageWorld {
       powerPreference: "high-performance",
     });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
-    this.scene.background = new THREE.Color("#010208");
+    this.renderer.toneMappingExposure = 1.12;
+    this.scene.background = new THREE.Color("#000000");
     this.scene.add(this.rig, this.keyLight, this.fillLight);
     this.scene.add(this.keyLight.target, this.fillLight.target);
     this.rig.add(this.camera);
@@ -92,70 +87,71 @@ export class VoyageWorld {
   /** Load the opening view first, start drawing, then fetch the rest. */
   async load() {
     const models = new GLTFLoader().setPath(PATH);
-    const [nebula, homeSurface, homeGlow, astronaut, rocks] = await Promise.all(
-      [
-        this.texture("nebula-surface"),
-        this.texture("home-surface"),
-        this.texture("home-glow"),
-        models.loadAsync("astronaut.glb"),
-        models.loadAsync("rocks.glb"),
-      ],
-    );
-    if (this.stopped) return;
     const small = Math.min(this.width, this.height) < 600;
+    this.pictures.setOptions({
+      imageOrientation: "flipY",
+      ...(small && { resizeWidth: 2048, resizeQuality: "high" }),
+    });
+    const [surface, glow, astronaut] = await Promise.all([
+      this.texture("home-surface"),
+      this.texture("home-glow"),
+      models.loadAsync("astronaut.glb"),
+    ]);
+    if (this.stopped) return;
     this.scene.environment = this.reflections();
-    this.scene.environmentIntensity = 0.75;
-    this.sky = new Sky(small ? 5000 : 9000, nebula);
+    this.scene.environmentIntensity = 0.85;
+    this.sky = new Sky(small ? 2600 : 5200);
     this.sky.setDensity(this.ratio);
     this.scene.add(this.sky.group);
-    this.addHome(0, homeSurface, homeGlow);
-    this.addHome(stops.length - 1, homeSurface, homeGlow);
-    this.rocks = new Rocks(rocks, this.side, small ? 90 : 170);
-    this.scene.add(this.rocks.group);
-    this.astronaut = new Astronaut(astronaut, this.options.names, this.side);
+    this.addHome(0, surface, glow);
+    this.addHome(stops.length - 1, surface, glow);
+    this.astronaut = new Astronaut(astronaut, this.side);
     this.camera.add(this.astronaut.group);
-    if (!small) this.addBloom();
+    await this.renderer.compileAsync(this.scene, this.camera);
+    if (this.stopped) return;
     this.clock.connect(document);
     this.tick();
     this.options.onReady();
     await this.addDestinations(models, small);
   }
 
+  /** Decode away from the main thread and upload now, not on arrival. */
   private async texture(name: string) {
-    const map = await new THREE.TextureLoader().loadAsync(
-      `${PATH}${name}.webp`,
-    );
+    const picture = await this.pictures.loadAsync(`${PATH}${name}.webp`);
+    const map = new THREE.Texture(picture);
+    map.flipY = false;
     map.colorSpace = THREE.SRGBColorSpace;
     map.wrapS = THREE.RepeatWrapping;
-    map.anisotropy = 8;
+    map.anisotropy = 4;
+    map.needsUpdate = true;
+    if (!this.stopped) this.renderer.initTexture(map);
+    await rest();
     return map;
   }
 
+  /** Sunrise over the home world, at both ends of the journey. */
   private addHome(
     index: number,
     surface: THREE.Texture,
     glowMap: THREE.Texture,
   ) {
-    const sun = new THREE.Vector3(this.side * 0.2, -0.018, -1).normalize();
     const planet = new Planet({
       radius: HOME_RADIUS,
       surface,
       glowMap,
-      glow: 2.1,
-      ambient: 0.014,
-      air: "#4f9dff",
-      sun,
+      glow: 2.4,
+      shine: 0.5,
+      ambient: 0.03,
+      air: "#3f95ff",
+      sun: new THREE.Vector3(this.side * 0.62, 0.62, -0.18),
       tilt: 0.5,
-      day: 900,
-      dawn: true,
-      thickness: 1.016,
+      day: 420,
+      thickness: 1.035,
     });
-    planet.group.position.set(this.side * 9, -42, -40);
+    planet.group.position.set(this.side * 3, -12.6, -14);
     const glow = sunGlow();
     this.suns.set(index, glow.fade);
-    glow.group.position
-      .set(0, 0, stops[index].distance)
-      .addScaledVector(sun, 260);
+    glow.group.position.set(this.side * 44, 1, -200);
     this.subjects[index].add(planet.group, glow.group);
     this.planets.set(stops[index].kind, planet);
   }
@@ -163,97 +159,82 @@ export class VoyageWorld {
   private async addDestinations(models: GLTFLoader, small: boolean) {
     const from = (x: number, y: number, z: number) =>
       new THREE.Vector3(x * this.side, y, z);
+    const at = (kind: StopKind) => stops.findIndex((s) => s.kind === kind);
     const add = (kind: StopKind, item: Moving) => {
-      const index = stops.findIndex((stop) => stop.kind === kind);
-      this.subjects[index].add(item.group);
-      this.moving.push({ index, item });
+      this.subjects[at(kind)].add(item.group);
+      this.moving.push({ index: at(kind), item });
     };
-    const world = (kind: StopKind, planet: Planet) => {
-      this.subjects[stops.findIndex((s) => s.kind === kind)].add(planet.group);
+    const world = (kind: StopKind, look: PlanetLook) => {
+      const planet = new Planet(look);
+      this.subjects[at(kind)].add(planet.group);
       this.planets.set(kind, planet);
     };
 
     add("station", station(await models.loadAsync("station.glb")));
+    world("bayn", {
+      radius: 2.75,
+      surface: await this.texture("bayn-surface"),
+      air: "#9a62ff",
+      sun: from(0.75, 0.45, 0.55),
+      tilt: -0.3,
+    });
+    add("bayn", bookRing(2.75, small ? 700 : 1600));
+    world("tahani", {
+      radius: 3,
+      surface: await this.texture("tahani-surface"),
+      glowMap: await this.texture("tahani-glow"),
+      glow: 6,
+      air: "#ff5f7a",
+      sun: from(0.85, 0.35, 0.25),
+    });
+    add("tahani", lanterns(3, small ? 70 : 160));
 
-    world(
-      "bayn",
-      new Planet({
-        radius: 2.75,
-        surface: await this.texture("bayn-surface"),
-        air: "#a884ff",
-        sun: from(0.75, 0.45, 0.55),
-        tilt: -0.3,
-      }),
-    );
-    add("bayn", bookRing(2.75, small ? 1100 : 2600));
-
-    world(
-      "tahani",
-      new Planet({
-        radius: 3,
-        surface: await this.texture("tahani-surface"),
-        glowMap: await this.texture("tahani-glow"),
-        glow: 6,
-        air: "#ff8a70",
-        sun: from(0.85, 0.35, 0.25),
-      }),
-    );
-    add("tahani", lanterns(3, small ? 110 : 240));
-
-    const waslSurface = await this.texture("wasl-surface");
-    const waslGlow = await this.texture("wasl-glow");
-    const waslSun = from(0.8, 0.5, 0.15);
-    world(
-      "wasl",
-      new Planet({
-        radius: 2.7,
-        surface: waslSurface,
-        glowMap: waslGlow,
-        glow: 0.85,
-        air: "#ff9d5c",
-        sun: waslSun,
-      }),
-    );
+    const surface = await this.texture("wasl-surface");
+    const glowMap = await this.texture("wasl-glow");
+    const sun = from(0.8, 0.5, 0.15);
+    world("wasl", {
+      radius: 2.7,
+      surface,
+      glowMap,
+      glow: 1.05,
+      air: "#ff8f3a",
+      sun,
+    });
     const partner = new Planet({
       radius: 0.95,
-      surface: waslSurface,
-      glowMap: waslGlow,
-      glow: 0.9,
-      air: "#7fc6ff",
-      sun: waslSun,
+      surface,
+      glowMap,
+      glow: 1.05,
+      air: "#4fb4ff",
+      sun,
       day: 40,
     });
-    const partnerSpot = from(-2.9, 2.5, 2.2);
+    // On phones the second world moves away from the helmet button.
+    const spot = small ? from(1.7, 2.7, 2.4) : from(-2.9, 2.5, 2.2);
+    partner.group.position.copy(spot);
     add("wasl", {
       group: partner.group,
       update: (_, delta) => partner.update(delta, 0),
     });
-    partner.group.position.copy(partnerSpot);
     add(
       "wasl",
       route(
-        from(-1.35, 1.5, 1.8),
-        partnerSpot.clone().add(from(0.4, -0.5, 0.7)),
-        "#ffb45e",
+        small ? from(0.9, 1.2, 2.3) : from(-1.35, 1.5, 1.8),
+        spot.clone().add(from(small ? -0.2 : 0.4, -0.5, 0.75)),
+        "#ffa94a",
       ),
     );
-
-    world(
-      "irtiwa",
-      new Planet({
-        radius: 3,
-        surface: await this.texture("irtiwa-surface"),
-        shine: 0.8,
-        air: "#5fe6ff",
-        sun: from(0.6, 0.5, 0.65),
-      }),
-    );
-    add("irtiwa", drops(3, small ? 60 : 130));
+    world("irtiwa", {
+      radius: 3,
+      surface: await this.texture("irtiwa-surface"),
+      shine: 0.9,
+      air: "#35dcff",
+      sun: from(0.6, 0.5, 0.65),
+    });
+    add("irtiwa", drops(3, small ? 34 : 70));
     const figures = constellation();
-    figures.group.scale.setScalar(small ? 0.52 : 1);
+    figures.group.scale.setScalar(small ? 0.52 : 0.86);
     add("skills", figures);
-
-    // Upload everything now, so arriving at a planet never stutters.
     if (!this.stopped)
       await this.renderer.compileAsync(this.scene, this.camera);
   }
@@ -285,30 +266,16 @@ export class VoyageWorld {
       ),
     );
     const maker = new THREE.PMREMGenerator(this.renderer);
-    const map = maker.fromScene(room, 0, 0.1, 30).texture;
+    const map = maker.fromScene(room, 0, 0.1, 30, { size: 128 }).texture;
     maker.dispose();
     return map;
-  }
-
-  private addBloom() {
-    const size = new THREE.Vector2(this.width, this.height);
-    const target = new THREE.WebGLRenderTarget(1, 1, {
-      type: THREE.HalfFloatType,
-      samples: 4,
-    });
-    this.composer = new EffectComposer(this.renderer, target);
-    this.bloom = new UnrealBloomPass(size.multiplyScalar(0.5), 0.42, 0.7, 0.92);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
-    this.resize();
   }
 
   resize() {
     const { clientWidth, clientHeight } = this.options.canvas.parentElement!;
     this.width = clientWidth;
     this.height = clientHeight;
-    this.setRatio(Math.min(devicePixelRatio, this.width < 700 ? 1.6 : 1.75));
+    this.setRatio(Math.min(devicePixelRatio, 1.5));
     const aspect = this.width / this.height;
     const tall = aspect < 0.8;
     this.camera.aspect = aspect;
@@ -328,8 +295,6 @@ export class VoyageWorld {
     this.ratio = ratio;
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(this.width, this.height, false);
-    this.composer?.setPixelRatio(ratio);
-    this.composer?.setSize(this.width, this.height);
     this.sky?.setDensity(ratio);
   }
 
@@ -343,6 +308,13 @@ export class VoyageWorld {
 
   setPointer(x: number, y: number) {
     this.pointerGoal.set(x, y);
+    this.pointing = true;
+  }
+
+  /** The finger lifted or the mouse left: look back at the visitor. */
+  clearPointer() {
+    this.pointing = false;
+    this.pointerGoal.set(0, 0);
   }
 
   /** Turn the planet at the current stop. */
@@ -394,19 +366,14 @@ export class VoyageWorld {
       Math.min(this.travel.length(), 9) * 1.5;
     this.camera.updateProjectionMatrix();
 
-    // Key light: from behind at sunrise, from the side everywhere else.
-    const dawn =
-      Math.max(0, 1 - position) + Math.max(0, position - (stops.length - 2));
-    this.keyLight.target.position.copy(spot).add({ x: 0, y: 0, z: -7 });
-    this.keyLight.position.copy(this.keyLight.target.position).add({
-      x: this.side * 6,
-      y: 3.5,
-      z: THREE.MathUtils.lerp(4, -2.5, Math.min(1, dawn)),
-    });
-    this.fillLight.target.position.copy(this.keyLight.target.position);
+    // Warm sunlight from one side, blue light from the worlds on the other.
+    const focus = this.keyLight.target.position.copy(spot);
+    focus.z -= 7;
+    this.keyLight.position.copy(focus).add({ x: this.side * 6, y: 4, z: 3.5 });
+    this.fillLight.target.position.copy(focus);
     this.fillLight.position
-      .copy(this.keyLight.target.position)
-      .add({ x: -this.side * 5, y: 2, z: 7 });
+      .copy(focus)
+      .add({ x: -this.side * 5, y: 0.5, z: -2 });
     return fly;
   }
 
@@ -428,10 +395,15 @@ export class VoyageWorld {
     for (const { index, item } of this.moving)
       if (this.subjects[index].visible) item.update(time, delta);
     this.sky!.update(time, this.rig.position, this.travel);
-    this.rocks!.update(time);
-    this.astronaut!.update(time, near, fly, this.camera.aspect, this.pointer);
-    if (this.composer) this.composer.render(delta);
-    else this.renderer.render(this.scene, this.camera);
+    this.astronaut!.update(
+      time,
+      delta,
+      near,
+      fly,
+      this.camera,
+      this.pointing ? this.pointerGoal : null,
+    );
+    this.renderer.render(this.scene, this.camera);
   }
 
   private readonly tick = (stamp?: number) => {
@@ -452,24 +424,17 @@ export class VoyageWorld {
     this.easeLoad(this.clock.getDelta());
   };
 
-  /** Lower the resolution, then the bloom, when frames keep arriving late. */
+  /** Lower the resolution once when frames keep arriving late. */
   private easeLoad(delta: number) {
     this.slow = delta > 0.026 ? this.slow + 1 : Math.max(0, this.slow - 0.5);
-    if (this.slow < 45) return;
-    this.slow = 0;
-    if (this.ratio > 1) this.setRatio(Math.max(1, this.ratio - 0.35));
-    else if (this.composer) {
-      this.composer.dispose();
-      this.composer = undefined;
-    }
+    if (this.slow < 45 || this.ratio === 1) return;
+    this.setRatio(1);
   }
 
   dispose() {
     this.stopped = true;
     cancelAnimationFrame(this.frame);
     this.clock.dispose();
-    this.composer?.dispose();
-    this.bloom?.dispose();
     this.scene.traverse((item) => {
       if (!(item instanceof THREE.Mesh || item instanceof THREE.Points)) return;
       item.geometry.dispose();
