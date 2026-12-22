@@ -16,7 +16,8 @@ const LAMPS: [part: string, spot: number[], color: string, size: number][] = [
   ["Head", [0.153, 0.314, 0.15], AMBER, 0.3],
 ];
 
-const { lerp: mix, clamp, damp } = THREE.MathUtils;
+const { lerp: mix, clamp, damp, smoothstep } = THREE.MathUtils;
+const LAST = stops.length - 1;
 
 /** The guide: floats at every stop, watches the visitor, and flies between them. */
 export class Astronaut {
@@ -95,7 +96,9 @@ export class Astronaut {
     time: number,
     delta: number,
     progress: number,
+    dwell: number,
     fly: number,
+    centre: number,
     camera: THREE.PerspectiveCamera,
     pointer: THREE.Vector2 | null,
   ) {
@@ -106,20 +109,21 @@ export class Astronaut {
     const b = stops[to].pose;
     const tall = camera.aspect < 0.8;
     const narrow = tall ? 0.34 : Math.min(1, camera.aspect / 1.6);
-    const back = tall ? 1.3 : 1;
+    const back = tall ? mix(1.3, 0.86, centre) : 1;
     const calm = 1 - fly;
 
     this.group.position.set(
-      mix(a.x, b.x, part) * this.side * narrow +
-        Math.sin(time * 0.4) * 0.03 +
-        fly * 0.5 * this.side,
-      mix(a.y, b.y, part) + Math.sin(time * 0.75) * 0.045 + fly * 0.7,
-      mix(a.z, b.z, part) * back - fly * 1.3,
+      mix(a.x, b.x, part) * this.side * narrow * calm +
+        Math.sin(time * 0.4) * 0.03,
+      mix(a.y, b.y, part) * calm + fly * 0.55 + Math.sin(time * 0.75) * 0.04,
+      // Flying, the astronaut pulls far ahead before the camera catches up.
+      mix(a.z, b.z, part) * back - fly * 2.6,
     );
-    const turn = mix(a.turn, b.turn, part) * this.side;
+    const away = this.away(from, part, dwell);
+    const turn = mix(mix(a.turn, b.turn, part), Math.PI, away) * this.side;
     this.body.rotation.set(
-      mix(a.lean, b.lean, part) + Math.sin(time * 0.5) * 0.015 + fly * 1.12,
-      turn * calm + fly * Math.PI * this.side,
+      mix(a.lean, b.lean, part) + Math.sin(time * 0.5) * 0.015 + fly * 0.62,
+      turn,
       Math.sin(time * 0.45) * 0.025 - fly * 0.16 * this.side,
       "YXZ",
     );
@@ -128,8 +132,10 @@ export class Astronaut {
     this.watch(delta, camera, pointer);
     const { Head, LegLeft, LegRight, ArmRight } = this.parts;
     Head.rotation.set(
-      -this.gaze.y * calm - fly * 0.5,
-      clamp(this.gaze.x - turn * 0.8, -0.8, 0.8) * calm,
+      -this.gaze.y * calm -
+        fly * 0.5 +
+        mix(a.nod ?? 0, b.nod ?? 0, part) * calm,
+      clamp(this.gaze.x - turn * 0.8, -0.8, 0.8) * calm * (1 - away),
       0,
       "YXZ",
     );
@@ -143,6 +149,15 @@ export class Astronaut {
       flame.scale.set(1, 0.1 + fly * (1 + Math.sin(time * 41) * 0.12), 1);
       flame.visible = fly > 0.04;
     }
+  }
+
+  /** 1 while facing the world ahead, 0 once turned round to the visitor. */
+  private away(from: number, part: number, dwell: number) {
+    if (from === 0) return part;
+    const leaving = from === LAST ? 0 : smoothstep(dwell, 0.28, 0.5);
+    const facing = smoothstep(dwell, -0.44, -0.14) * (1 - leaving);
+    const between = smoothstep(Math.min(part, 1 - part), 0.01, 0.08);
+    return Math.max(1 - facing, between);
   }
 
   private watch(

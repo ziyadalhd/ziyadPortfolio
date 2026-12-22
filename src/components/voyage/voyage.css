@@ -515,3 +515,60 @@ html .helmet-menu[data-open="true"] .helmet-bar {
     transition: none;
   }
 }
+
+/* Opening and ending: words above, the astronaut rising from below. */
+.voyage section[data-centred] .voyage-panel {
+  align-items: flex-start;
+  justify-content: center;
+  padding-block-start: clamp(84px, 13svh, 150px);
+}
+.voyage section[data-centred] .voyage-panel::before {
+  content: none;
+}
+.voyage section[data-centred] .voyage-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(760px, 100%);
+  text-align: center;
+}
+.voyage section[data-centred] .voyage-text p {
+  margin-top: 10px;
+}
+.voyage section[data-centred] :is(.voyage-actions, .voyage-contact) {
+  justify-content: center;
+  margin-top: 20px;
+}
+.voyage section[data-stop="start"] {
+  height: 170svh;
+}
+
+/* Words fade away before each flight, so nothing covers it. */
+@supports (animation-timeline: view()) {
+  .voyage section {
+    view-timeline: --scene;
+  }
+  .voyage-panel {
+    animation: words-leave linear both;
+    animation-timeline: --scene;
+    animation-range: exit 0% exit 38%;
+  }
+  .voyage-text {
+    animation: words-arrive linear both;
+    animation-timeline: --scene;
+    animation-range: entry 62% entry 100%;
+  }
+  .voyage section[data-stop="start"] .voyage-text {
+    animation: none;
+  }
+}
+@keyframes words-leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes words-arrive {
+  from {
+    opacity: 0;
+  }
+}

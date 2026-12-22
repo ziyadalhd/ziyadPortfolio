@@ -56,6 +56,7 @@ export class VoyageWorld {
   private astronaut?: Astronaut;
   private readonly goal: Track = { position: 0, dwell: 0 };
   private readonly now: Track = { position: 0, dwell: 0 };
+  private centre = 1;
   private frame = 0;
   private slow = 0;
   private ratio = 1;
@@ -103,8 +104,8 @@ export class VoyageWorld {
     this.sky = new Sky(small ? 2600 : 5200);
     this.sky.setDensity(this.ratio);
     this.scene.add(this.sky.group);
-    this.addHome(0, surface, glow);
-    this.addHome(stops.length - 1, surface, glow);
+    this.addHome(1, 0, surface, glow);
+    this.addHome(stops.length - 1, -7.5, surface, glow);
     this.astronaut = new Astronaut(astronaut, this.side);
     this.camera.add(this.astronaut.group);
     await this.renderer.compileAsync(this.scene, this.camera);
@@ -129,9 +130,10 @@ export class VoyageWorld {
     return map;
   }
 
-  /** Sunrise over the home world, at both ends of the journey. */
+  /** Sunrise over the home world; `drop` lowers it towards the frame edge. */
   private addHome(
     index: number,
+    drop: number,
     surface: THREE.Texture,
     glowMap: THREE.Texture,
   ) {
@@ -148,10 +150,10 @@ export class VoyageWorld {
       day: 420,
       thickness: 1.035,
     });
-    planet.group.position.set(this.side * 3, -12.6, -14);
+    planet.group.position.set(this.side * 3, -12.6 + drop, -14 + drop * 0.4);
     const glow = sunGlow();
     this.suns.set(index, glow.fade);
-    glow.group.position.set(this.side * 44, 1, -200);
+    glow.group.position.set(this.side * 44, 1 + drop * 7.6, -200);
     this.subjects[index].add(planet.group, glow.group);
     this.planets.set(stops[index].kind, planet);
   }
@@ -280,12 +282,19 @@ export class VoyageWorld {
     const tall = aspect < 0.8;
     this.camera.aspect = aspect;
     this.camera.fov = tall ? 46 : 35;
-    // Move the subject off centre, leaving room for the words.
+  }
+
+  /** Shift the scene beside the words, or keep it in the middle. */
+  private frameShot(centre: number) {
+    const { aspect } = this.camera;
+    const tall = aspect < 0.8;
+    const aside = 1 - centre;
+    const shift = this.width * (aspect > 1.2 ? 0.2 : 0.16);
     this.camera.setViewOffset(
       this.width,
       this.height,
-      tall ? 0 : -this.side * this.width * (aspect > 1.2 ? 0.2 : 0.16),
-      tall ? this.height * 0.2 : 0,
+      tall ? 0 : -this.side * shift * aside,
+      tall ? this.height * 0.2 * aside : 0,
       this.width,
       this.height,
     );
@@ -329,26 +338,36 @@ export class VoyageWorld {
     const part = position - index;
     const a = this.subjects[index].position;
     const b = this.subjects[index + 1].position;
-    const fly = Math.sin(Math.PI * part);
+    // The first move only cranes down to the home world; the rest are flights.
+    const fly = index === 0 ? 0 : Math.sin(Math.PI * part);
+    const words = THREE.MathUtils.lerp(
+      Number(!stops[index].centred),
+      Number(!stops[index + 1].centred),
+      part,
+    );
+    this.centre = 1 - words * (1 - fly);
     const spot = this.rig.position;
-    spot.lerpVectors(a, b, part);
+    // Leave fast and land softly, so the next world is close by mid-flight.
+    const ahead = index === 0 ? part : 1 - (1 - part) ** 1.8;
+    spot.lerpVectors(a, b, ahead);
     spot.z += THREE.MathUtils.lerp(
       stops[index].distance,
       stops[index + 1].distance,
-      part,
+      ahead,
     );
-    spot.y += fly * 3.2;
-    spot.x += dwell * 1.6 * (1 - fly);
+    // Flying high makes every world rise from below.
+    spot.y += fly * 6;
+    spot.x += dwell * 1.6 * words * (1 - fly);
 
     // Never let the path cut through a planet.
-    if (index > 0) {
+    if (index > 1) {
       const away = spot.clone().sub(a);
       const clear = 6.2;
       if (away.length() < clear) spot.copy(a).add(away.setLength(clear));
     }
     const lean = Math.sign(b.x - a.x);
     this.rig.rotation.set(
-      -fly * 0.05 + this.pointer.y * 0.012,
+      fly * 0.09 + this.pointer.y * 0.012,
       -lean * fly * 0.3 - this.pointer.x * 0.022 + dwell * 0.09 * (1 - fly),
       -lean * fly * 0.2,
     );
@@ -364,7 +383,7 @@ export class VoyageWorld {
     this.camera.fov =
       (this.camera.aspect < 0.8 ? 46 : 35) +
       Math.min(this.travel.length(), 9) * 1.5;
-    this.camera.updateProjectionMatrix();
+    this.frameShot(this.centre);
 
     // Warm sunlight from one side, blue light from the worlds on the other.
     const focus = this.keyLight.target.position.copy(spot);
@@ -382,8 +401,9 @@ export class VoyageWorld {
     const fly = smooth(this.place(delta), 0.12, 0.85);
     const near = this.now.position;
     this.subjects.forEach((subject, i) => {
-      // Worlds grow out of the distance, so the next one never sits behind the words.
-      const size = 1 - smooth(Math.abs(near - i), 0.72, 0.96);
+      // The next world waits until the flight begins; Earth is there from the start.
+      const size =
+        i === 1 && near < 1 ? 1 : 1 - smooth(Math.abs(near - i), 0.84, 0.99);
       subject.visible = size > 0;
       subject.scale.setScalar(Math.max(size, 0.001));
       this.suns.get(i)?.(1 - smooth(Math.abs(near - i), 0.05, 0.5));
@@ -399,7 +419,9 @@ export class VoyageWorld {
       time,
       delta,
       near,
+      this.now.dwell,
       fly,
+      this.centre,
       this.camera,
       this.pointing ? this.pointerGoal : null,
     );

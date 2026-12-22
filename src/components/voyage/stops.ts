@@ -1,6 +1,7 @@
 /** The journey in order. Scene settings live beside each stop; text comes from the dictionary. */
 export type StopKind =
   | "start"
+  | "earth"
   | "station"
   | "bayn"
   | "tahani"
@@ -16,6 +17,8 @@ type Pose = {
   z: number;
   turn: number;
   lean: number;
+  /** Head tilt towards what lies below. */
+  nod?: number;
 };
 
 export type Stop = {
@@ -29,6 +32,8 @@ export type Stop = {
   /** Distance the camera keeps from the subject. */
   distance: number;
   pose: Pose;
+  /** The astronaut fills the middle and the words stand above. */
+  centred?: boolean;
 };
 
 export const stops: Stop[] = [
@@ -36,13 +41,22 @@ export const stops: Stop[] = [
     kind: "start",
     id: "start",
     color: "#ff7d1f",
+    position: [0, 7.6, 3],
+    distance: 12,
+    centred: true,
+    pose: { x: 0, y: -2.12, z: -3.9, turn: -0.12, lean: 0.02 },
+  },
+  {
+    kind: "earth",
+    id: "about",
+    color: "#3f9bff",
     position: [0, 0, 0],
     distance: 12,
-    pose: { x: 0.05, y: -1.2, z: -5.6, turn: -0.35, lean: 0.06 },
+    pose: { x: 0.15, y: -0.75, z: -7, turn: 2.55, lean: 0.24, nod: 0.42 },
   },
   {
     kind: "station",
-    id: "about",
+    id: "experience",
     color: "#35b6ff",
     position: [34, 6, -90],
     distance: 13,
@@ -98,6 +112,7 @@ export const stops: Stop[] = [
     color: "#ff7d1f",
     position: [8, 2, -640],
     distance: 12,
-    pose: { x: 0.05, y: -1.2, z: -5.2, turn: -0.3, lean: 0 },
+    centred: true,
+    pose: { x: 0, y: -2.12, z: -3.9, turn: 0.12, lean: 0.02 },
   },
 ];

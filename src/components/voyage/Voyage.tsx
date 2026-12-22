@@ -146,6 +146,7 @@ export function Voyage({ locale, dict }: Props) {
           key={stop.id}
           id={stop.id}
           data-stop={stop.kind}
+          data-centred={stop.centred}
           style={{ "--stop": stop.color } as React.CSSProperties}
         >
           <div className="voyage-panel">
@@ -183,6 +184,13 @@ function StopText({ stop, locale, dict }: Props & { stop: Stop }) {
             {dict.spec.s4.details}
           </a>
         </div>
+      </Card>
+    );
+  if (stop.kind === "earth")
+    return (
+      <Card>
+        <h2>{dict.spec.s1.intro}</h2>
+        <p>{dict.spec.s1.body}</p>
       </Card>
     );
   if (stop.kind === "station")

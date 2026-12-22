@@ -12,7 +12,7 @@ for (const locale of ["ar", "en"]) {
       "true",
       { timeout: 25_000 },
     );
-    await expect(page.locator("[data-stop]")).toHaveCount(8);
+    await expect(page.locator("[data-stop]")).toHaveCount(9);
 
     // Nothing from the other pages shows here.
     await expect(page.locator(".site-header, .site-footer")).toHaveCount(0);
@@ -52,7 +52,7 @@ test("reduced motion still shows the scene and every section", async ({
     "true",
     { timeout: 25_000 },
   );
-  await expect(page.locator("[data-stop]")).toHaveCount(8);
+  await expect(page.locator("[data-stop]")).toHaveCount(9);
 });
 
 test("the page never scrolls sideways", async ({ page }) => {
@@ -78,9 +78,9 @@ test("the astronaut turns to a touch and keeps looking for a moment", async ({
     timeout: 25_000,
   });
   await page.waitForTimeout(4500);
-  const clip = { x: 165, y: 130, width: 60, height: 55 };
+  const clip = { x: 145, y: 440, width: 60, height: 60 };
   const before = await page.screenshot({ clip });
-  await page.touchscreen.tap(15, 420);
+  await page.touchscreen.tap(15, 660);
   await page.waitForTimeout(1300);
   const after = await page.screenshot({ clip });
   // A turned helmet changes far more than the idle floating does.
@@ -103,5 +103,5 @@ test("the astronaut turns to a touch and keeps looking for a moment", async ({
     [before.toString("base64"), after.toString("base64")],
   );
   await context.close();
-  expect(changed).toBeGreaterThan(0.12);
+  expect(changed).toBeGreaterThan(0.2);
 });
