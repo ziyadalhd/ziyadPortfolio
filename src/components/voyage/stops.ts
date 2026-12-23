@@ -7,7 +7,6 @@ export type StopKind =
   | "tahani"
   | "wasl"
   | "irtiwa"
-  | "skills"
   | "home";
 
 /** Where the astronaut floats at a stop, in camera space (metres). */
@@ -28,12 +27,16 @@ export type Stop = {
   /** Section anchor. */
   id: string;
   color: string;
+  /** Ground colour of the page that rises from this world. */
+  land?: string;
   position: [number, number, number];
   /** Distance the camera keeps from the subject. */
   distance: number;
+  /** Camera height above the subject; the world fills the lower frame. */
+  rise: number;
   pose: Pose;
-  /** The astronaut fills the middle and the words stand above. */
-  centred?: boolean;
+  /** The astronaut fills the frame, as at both ends of the journey. */
+  close?: boolean;
 };
 
 export const stops: Stop[] = [
@@ -43,76 +46,82 @@ export const stops: Stop[] = [
     color: "#ff7d1f",
     position: [0, 7.6, 3],
     distance: 12,
-    centred: true,
+    rise: 0,
+    close: true,
     pose: { x: 0, y: -2.12, z: -3.9, turn: -0.12, lean: 0.02 },
   },
   {
     kind: "earth",
     id: "about",
-    color: "#3f9bff",
+    color: "#5cb0ff",
+    land: "#0a2f74",
     position: [0, 0, 0],
     distance: 12,
-    pose: { x: 0.15, y: -0.75, z: -7, turn: 2.55, lean: 0.24, nod: 0.42 },
+    rise: 1.4,
+    pose: { x: 0, y: -1.75, z: -8.2, turn: 2.75, lean: 0.2, nod: 0.4 },
   },
   {
     kind: "station",
     id: "experience",
-    color: "#35b6ff",
+    color: "#7fd0ff",
+    land: "#0b3b52",
     position: [34, 6, -90],
-    distance: 13,
-    pose: { x: 1.15, y: -2.1, z: -7.4, turn: -0.75, lean: 0.12 },
+    distance: 17,
+    rise: 2.6,
+    pose: { x: 0, y: -2.35, z: -8.6, turn: -0.35, lean: 0.06 },
   },
   {
     kind: "bayn",
     slug: "bayn",
     id: "s4",
-    color: "#a870ff",
+    color: "#b98aff",
+    land: "#32196b",
     position: [-26, -4, -180],
-    distance: 15,
-    pose: { x: -1.35, y: -2.35, z: -8.2, turn: 0.55, lean: 0.1 },
+    distance: 9.5,
+    rise: 4.3,
+    pose: { x: 0, y: -1.5, z: -8.7, turn: 0.25, lean: 0 },
   },
   {
     kind: "tahani",
     slug: "wedding-greetings",
     id: "tahani",
-    color: "#ff5277",
+    color: "#ff7f9b",
+    land: "#6b1238",
     position: [30, 8, -270],
-    distance: 14,
-    pose: { x: 1.3, y: -2.3, z: -8, turn: -0.7, lean: 0.1 },
+    distance: 9.5,
+    rise: 4.55,
+    pose: { x: 0, y: -1.5, z: -8.7, turn: -0.25, lean: 0 },
   },
   {
     kind: "wasl",
     slug: "wasl",
     id: "wasl",
-    color: "#ffa02e",
+    color: "#ffb04d",
+    land: "#6a3206",
     position: [-30, -2, -360],
-    distance: 15,
-    pose: { x: -1.2, y: -2.3, z: -8, turn: 0.6, lean: 0.12 },
+    distance: 9.5,
+    rise: 4.25,
+    pose: { x: 0, y: -1.5, z: -8.7, turn: 0.25, lean: 0 },
   },
   {
     kind: "irtiwa",
     slug: "h2o-calm",
     id: "irtiwa",
-    color: "#1fd6f0",
+    color: "#35dcf2",
+    land: "#054653",
     position: [24, 6, -450],
-    distance: 13.5,
-    pose: { x: 1.3, y: -2.25, z: -7.8, turn: -0.65, lean: 0.1 },
-  },
-  {
-    kind: "skills",
-    id: "skills",
-    color: "#7aa8ff",
-    position: [-18, 0, -540],
-    distance: 13,
-    pose: { x: 0.1, y: -2.3, z: -8.2, turn: 0.15, lean: 0.05 },
+    distance: 9.5,
+    rise: 4.55,
+    pose: { x: 0, y: -1.5, z: -8.7, turn: -0.25, lean: 0 },
   },
   {
     kind: "home",
     id: "twin",
     color: "#ff7d1f",
-    position: [8, 2, -640],
+    position: [8, 2, -550],
     distance: 12,
-    centred: true,
+    rise: 0,
+    close: true,
     pose: { x: 0, y: -2.12, z: -3.9, turn: 0.12, lean: 0.02 },
   },
 ];

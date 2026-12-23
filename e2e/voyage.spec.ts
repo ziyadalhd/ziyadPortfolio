@@ -12,7 +12,7 @@ for (const locale of ["ar", "en"]) {
       "true",
       { timeout: 25_000 },
     );
-    await expect(page.locator("[data-stop]")).toHaveCount(9);
+    await expect(page.locator("[data-stop]")).toHaveCount(8);
 
     // Nothing from the other pages shows here.
     await expect(page.locator(".site-header, .site-footer")).toHaveCount(0);
@@ -52,7 +52,33 @@ test("reduced motion still shows the scene and every section", async ({
     "true",
     { timeout: 25_000 },
   );
-  await expect(page.locator("[data-stop]")).toHaveCount(9);
+  await expect(page.locator("[data-stop]")).toHaveCount(8);
+});
+
+test("a landing opens a plain page with the project's own screens", async ({
+  page,
+}) => {
+  await page.goto("/ar/preview/space");
+  await expect(page.locator(".voyage-stage")).toHaveAttribute(
+    "data-ready",
+    "true",
+    { timeout: 25_000 },
+  );
+  const ground = page.locator("#wasl .ground");
+  await ground.evaluate((el) =>
+    scrollTo({
+      top: el.getBoundingClientRect().top + scrollY + innerHeight * 0.3,
+      behavior: "instant",
+    }),
+  );
+  await expect(ground.locator(".ground-screens img")).toHaveCount(3);
+  await expect(ground.locator(".ground-screens img").first()).toBeVisible();
+  await expect(ground.locator(".voyage-primary")).toHaveAttribute(
+    "href",
+    "/ar/projects/wasl",
+  );
+  // The page is solid: the title over the scene is gone behind it.
+  await expect(page.locator("#wasl .voyage-panel")).toHaveCSS("opacity", "0");
 });
 
 test("the page never scrolls sideways", async ({ page }) => {

@@ -55,7 +55,6 @@ export const ar: Dictionary = {
     begin: "ابدأ الرحلة",
     web: "الويب",
     mobile: "الجوال",
-    skillsTitle: "أبني للويب والجوال",
     arrivalTitle: "وصلنا. اسألني عن أي شيء",
     arrivalBody: "توأمي الرقمي يعرف مشاريعي وخبرتي، ويجيبك مباشرة.",
   },

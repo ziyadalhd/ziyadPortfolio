@@ -4,15 +4,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "@/components/portfolio/Icon";
 import { TwinTrigger } from "@/components/portfolio/TwinTrigger";
-import {
-  journey,
-  personalInfo,
-  projects,
-  skillCategories,
-} from "@/data/portfolio";
+import { personalInfo, projects } from "@/data/portfolio";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/types";
 import { HelmetMenu } from "./HelmetMenu";
+import { Page } from "./Pages";
 import { StarryName } from "./StarryName";
 import { stops, type Stop } from "./stops";
 import type { VoyageWorld } from "./world/VoyageWorld";
@@ -23,25 +19,47 @@ type Props = { locale: Locale; dict: Dictionary };
 
 const projectOf = (stop: Stop) => projects.find((p) => p.slug === stop.slug);
 
-/** Pinned sections hold the camera still; the gap between two is the flight. */
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+/**
+ * Each stop is a landing in space, then the page that rises from its world.
+ * The flight to the next stop starts once that page is nearly gone.
+ */
 function readTrack(sections: HTMLElement[]) {
+  const y = scrollY;
+  const view = innerHeight;
   const spans = sections.map((section) => {
     const start = section.offsetTop;
-    return { start, end: start + section.offsetHeight - innerHeight };
+    const end = start + section.offsetHeight;
+    const page = section.querySelector<HTMLElement>(".ground");
+    const ground = page ? start + page.offsetTop : undefined;
+    return { start, end, ground, leave: page ? end - view * 0.7 : end - view };
   });
-  const y = scrollY;
-  let index = spans.findLastIndex((span) => y >= span.start);
-  if (index < 0) index = 0;
-  const { start, end } = spans[index];
+  const index = Math.max(
+    0,
+    spans.findLastIndex((span) => y >= span.start),
+  );
+  const { end, ground, leave } = spans[index];
+  // Titles fade in on arrival and out again as the page comes up.
+  sections.forEach((section, i) => {
+    const span = spans[i];
+    const arrive = i ? 1 - clamp((span.start - y) / (view * 0.35)) : 1;
+    const page = span.ground ?? Infinity;
+    const cover = clamp((y + view - page) / (view * 0.45));
+    section.style.setProperty("--title", String(arrive * (1 - cover)));
+  });
   const next = spans[index + 1];
-  if (y <= end || !next)
-    return {
-      position: index,
-      dwell: Math.min(1, (y - start) / Math.max(1, end - start)) - 0.5,
-    };
-  const part = (y - end) / (next.start - end);
-  const eased = part * part * (3 - 2 * part);
-  return { position: index + eased, dwell: 0.5 - eased };
+  const part = next ? clamp((y - leave) / (next.start - leave)) : 0;
+  // Same size as --edge in voyage.css: the rounded ends of a page.
+  const curve = Math.min(190, Math.max(56, innerWidth * 0.11));
+  // Close enough to the top edge for the menu to sit on the words.
+  const onPage = ground !== undefined && y > ground - 60 && y < end - 60;
+  return {
+    position: index + part * part * (3 - 2 * part),
+    onPage,
+    covered:
+      ground !== undefined && y > ground + curve && y + view < end - curve,
+  };
 }
 
 export function Voyage({ locale, dict }: Props) {
@@ -59,9 +77,13 @@ export function Voyage({ locale, dict }: Props) {
     let world: VoyageWorld | undefined;
     let cancelled = false;
 
+    let lastY = scrollY;
     const sync = () => {
-      const track = readTrack(sections);
+      const { onPage, ...track } = readTrack(sections);
       world?.setTrack(track);
+      if (scrollY !== lastY)
+        page.dataset.reading = String(onPage && scrollY > lastY);
+      lastY = scrollY;
       setCurrent(Math.round(track.position));
     };
     const resize = () => {
@@ -146,87 +168,52 @@ export function Voyage({ locale, dict }: Props) {
           key={stop.id}
           id={stop.id}
           data-stop={stop.kind}
-          data-centred={stop.centred}
-          style={{ "--stop": stop.color } as React.CSSProperties}
+          style={
+            {
+              "--stop": stop.color,
+              "--land": stop.land,
+            } as React.CSSProperties
+          }
         >
           <div className="voyage-panel">
-            <StopText stop={stop} locale={locale} dict={dict} />
+            <Landing stop={stop} locale={locale} dict={dict} />
           </div>
+          <Page
+            stop={stop}
+            project={projectOf(stop)}
+            locale={locale}
+            dict={dict}
+          />
         </section>
       ))}
     </main>
   );
 }
 
-function StopText({ stop, locale, dict }: Props & { stop: Stop }) {
+/** The few words shown over the live scene. */
+function Landing({ stop, locale, dict }: Props & { stop: Stop }) {
   const project = projectOf(stop);
   if (project)
     return (
       <Card>
+        <h2>{project.name[locale]}</h2>
+        <p className="voyage-lead">{project.tagline[locale]}</p>
         <p className="voyage-status">
           {dict.spec.s4.statusLabels[project.status]}
         </p>
-        <h2>{project.name[locale]}</h2>
-        <p className="voyage-lead">{project.tagline[locale]}</p>
-        <p>{project.summary[locale]}</p>
-        <ul className="voyage-tags">
-          {project.stack.slice(0, 4).map((tool) => (
-            <li key={tool}>
-              <bdi>{tool}</bdi>
-            </li>
-          ))}
-        </ul>
-        <div className="voyage-actions">
-          <a
-            className="voyage-primary"
-            href={`/${locale}/projects/${project.slug}`}
-          >
-            {dict.spec.s4.details}
-          </a>
-        </div>
       </Card>
     );
   if (stop.kind === "earth")
     return (
       <Card>
-        <h2>{dict.spec.s1.intro}</h2>
-        <p>{dict.spec.s1.body}</p>
+        <h2>{dict.spec.s1.heading}</h2>
+        <p className="voyage-lead">{dict.spec.s1.intro}</p>
       </Card>
     );
   if (stop.kind === "station")
     return (
       <Card>
         <h2>{dict.spec.s2.heading}</h2>
-        <ol className="voyage-log">
-          {journey.map((entry) => (
-            <li key={entry.title.en}>
-              <span>{entry.period[locale]}</span>
-              <h3>{entry.title[locale]}</h3>
-            </li>
-          ))}
-        </ol>
-      </Card>
-    );
-  if (stop.kind === "skills")
-    return (
-      <Card>
-        <h2>{dict.voyage.skillsTitle}</h2>
-        <div className="voyage-skills">
-          {(["web", "mobile"] as const).map((key) => (
-            <div key={key}>
-              <h3>{dict.voyage[key]}</h3>
-              <ul>
-                {skillCategories
-                  .find((group) => group.key === key)!
-                  .techs.map((tech) => (
-                    <li key={tech}>
-                      <bdi>{tech}</bdi>
-                    </li>
-                  ))}
-              </ul>
-            </div>
-          ))}
-        </div>
       </Card>
     );
   if (stop.kind === "home")
@@ -280,7 +267,10 @@ function turnByHand(page: HTMLElement, spin: (amount: number) => void) {
   let last: number | undefined;
   const down = (event: PointerEvent) => {
     const target = event.target as Element;
-    if (event.button === 0 && !target.closest(".voyage-text, a, button"))
+    if (
+      event.button === 0 &&
+      !target.closest(".voyage-text, .ground, a, button")
+    )
       last = event.clientX;
   };
   const move = (event: PointerEvent) => {

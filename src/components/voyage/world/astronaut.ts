@@ -17,7 +17,6 @@ const LAMPS: [part: string, spot: number[], color: string, size: number][] = [
 ];
 
 const { lerp: mix, clamp, damp, smoothstep } = THREE.MathUtils;
-const LAST = stops.length - 1;
 
 /** The guide: floats at every stop, watches the visitor, and flies between them. */
 export class Astronaut {
@@ -96,9 +95,7 @@ export class Astronaut {
     time: number,
     delta: number,
     progress: number,
-    dwell: number,
     fly: number,
-    centre: number,
     camera: THREE.PerspectiveCamera,
     pointer: THREE.Vector2 | null,
   ) {
@@ -108,18 +105,21 @@ export class Astronaut {
     const a = stops[from].pose;
     const b = stops[to].pose;
     const tall = camera.aspect < 0.8;
-    const narrow = tall ? 0.34 : Math.min(1, camera.aspect / 1.6);
-    const back = tall ? mix(1.3, 0.86, centre) : 1;
+    const close = mix(
+      Number(stops[from].close ?? 0),
+      Number(stops[to].close ?? 0),
+      part,
+    );
+    const back = tall ? mix(1, 0.86, close) : 1;
     const calm = 1 - fly;
 
     this.group.position.set(
-      mix(a.x, b.x, part) * this.side * narrow * calm +
-        Math.sin(time * 0.4) * 0.03,
-      mix(a.y, b.y, part) * calm + fly * 0.55 + Math.sin(time * 0.75) * 0.04,
+      mix(a.x, b.x, part) * this.side * calm + Math.sin(time * 0.4) * 0.02,
+      mix(a.y, b.y, part) * calm + fly * 0.55 + Math.sin(time * 0.75) * 0.03,
       // Flying, the astronaut pulls far ahead before the camera catches up.
       mix(a.z, b.z, part) * back - fly * 2.6,
     );
-    const away = this.away(from, part, dwell);
+    const away = this.away(from, part);
     const turn = mix(mix(a.turn, b.turn, part), Math.PI, away) * this.side;
     this.body.rotation.set(
       mix(a.lean, b.lean, part) + Math.sin(time * 0.5) * 0.015 + fly * 0.62,
@@ -151,13 +151,9 @@ export class Astronaut {
     }
   }
 
-  /** 1 while facing the world ahead, 0 once turned round to the visitor. */
-  private away(from: number, part: number, dwell: number) {
-    if (from === 0) return part;
-    const leaving = from === LAST ? 0 : smoothstep(dwell, 0.28, 0.5);
-    const facing = smoothstep(dwell, -0.44, -0.14) * (1 - leaving);
-    const between = smoothstep(Math.min(part, 1 - part), 0.01, 0.08);
-    return Math.max(1 - facing, between);
+  /** 1 while flying towards the next world, 0 once landed. */
+  private away(from: number, part: number) {
+    return from === 0 ? 0 : smoothstep(Math.min(part, 1 - part), 0.01, 0.12);
   }
 
   private watch(

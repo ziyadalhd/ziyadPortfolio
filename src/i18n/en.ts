@@ -55,7 +55,6 @@ export const en = {
     begin: "Start the journey",
     web: "Web",
     mobile: "Mobile",
-    skillsTitle: "I build for web and mobile",
     arrivalTitle: "We made it. Ask me anything.",
     arrivalBody:
       "My digital twin knows my projects and experience, and answers right away.",

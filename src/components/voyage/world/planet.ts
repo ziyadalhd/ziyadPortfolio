@@ -80,10 +80,10 @@ export class Planet {
     this.push += amount;
   }
 
-  update(delta: number, dwell: number) {
+  update(delta: number) {
     const turn = (Math.PI * 2) / (this.look.day ?? 90);
     this.push *= Math.exp(-delta * 1.8);
     this.spin += delta * (turn + this.push);
-    this.globe.rotation.y = this.spin + dwell * 0.7;
+    this.globe.rotation.y = this.spin;
   }
 }
