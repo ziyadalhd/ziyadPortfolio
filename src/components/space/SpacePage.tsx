@@ -1,13 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from "react";
 
-import { education, galleryProjects } from "@/data/portfolio";
+import { education } from "@/data/portfolio";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/types";
 import { GALAXY } from "./layout";
 import type { SpaceScene } from "./scene/SpaceScene";
+import { ProjectOrbit } from "./ProjectOrbit";
 import { travelled } from "./travelled";
 import { StarWord } from "./StarWord";
 import { StationInside } from "./StationInside";
@@ -42,12 +49,17 @@ export function SpacePage({ locale, dict }: Props) {
   const [pointed, setPointed] = useState(false);
   /** Without WebGL the page is plain text on black. */
   const [flat, setFlat] = useState(false);
+  /** Diving into the far galaxy. */
+  const [leaping, setLeaping] = useState(false);
   /** The stop whose words are on screen. */
   const [stop, setStop] = useState(0);
   const launch = useRef<HTMLElement>(null);
   const outside = useRef<HTMLElement>(null);
   const inside = useRef<HTMLElement>(null);
+  const orbit = useRef<HTMLElement>(null);
   const screens = useRef<HTMLButtonElement[]>([]);
+  const planets = useRef<HTMLButtonElement[]>([]);
+  const travel = useRef<() => void>(undefined);
   const lit = called || pointed;
   const other = locale === "ar" ? "en" : "ar";
   const { space } = dict;
@@ -58,21 +70,24 @@ export function SpacePage({ locale, dict }: Props) {
     const scroll = () => {
       const { offsetTop, offsetHeight } = inside.current!;
       const { progress, walk } = travelled(scrollY, {
-        stops: [
-          launch.current!.offsetTop,
-          outside.current!.offsetTop,
-          offsetTop,
-        ],
-        end: offsetTop + offsetHeight - innerHeight,
+        launch: launch.current!.offsetTop,
+        station: outside.current!.offsetTop,
+        corridor: offsetTop,
+        window: offsetTop + offsetHeight - innerHeight,
+        orbit: orbit.current!.offsetTop,
       });
       const height = canvas.current!.clientHeight;
       scene.current?.travel(scrollY / height, progress, walk);
       setStop(
-        Math.abs(progress - Math.round(progress)) < 0.2
-          ? Math.round(progress)
-          : -1,
+        // The corridor is reached well before its stop.
+        progress > 2.6 && progress < 3.2
+          ? 3
+          : Math.abs(progress - Math.round(progress)) < 0.2
+            ? Math.round(progress)
+            : -1,
       );
     };
+    travel.current = scroll;
     const resize = () => {
       scene.current?.resize();
       scroll();
@@ -93,6 +108,7 @@ export function SpacePage({ locale, dict }: Props) {
           canvas: canvas.current!,
           still,
           screens: screens.current,
+          planets: planets.current,
           onReady: () => setReady(true),
         });
         scroll();
@@ -101,6 +117,7 @@ export function SpacePage({ locale, dict }: Props) {
         // Without WebGL the words stay on plain black.
         console.warn("The 3D scene could not start.", error);
         setFlat(true);
+        setLeaping(false);
       }
     });
 
@@ -123,8 +140,28 @@ export function SpacePage({ locale, dict }: Props) {
 
   useEffect(() => scene.current?.light(lit), [lit]);
 
+  /** Straight into the galaxy, instead of the long way past the Earth. */
+  const leap = (event: MouseEvent) => {
+    if (!ready || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    event.preventDefault();
+    if (leaping) return;
+    setLeaping(true);
+    scene.current!.leap(() => {
+      setLeaping(false);
+      history.pushState(null, "", "#project-orbit");
+      scrollTo({ top: orbit.current!.offsetTop, behavior: "instant" });
+      travel.current!();
+    });
+  };
+
   return (
-    <main id="main-content" className="space" data-flat={flat}>
+    <main
+      id="main-content"
+      className="space"
+      data-flat={flat}
+      data-leaping={leaping}
+    >
       <canvas
         ref={canvas}
         className="space-stage"
@@ -153,7 +190,8 @@ export function SpacePage({ locale, dict }: Props) {
           className="galaxy"
           style={galaxySpot}
           data-lit={lit}
-          href={`/${locale}#work-${galleryProjects[0].slug}`}
+          href="#project-orbit"
+          onClick={leap}
           onPointerEnter={() => setPointed(true)}
           onPointerLeave={() => setPointed(false)}
           onFocus={() => setPointed(true)}
@@ -203,6 +241,18 @@ export function SpacePage({ locale, dict }: Props) {
         words={space}
         here={stop === 3}
         onChoose={(index) => scene.current?.choose(index)}
+      >
+        <Way to="#project-orbit">{space.orbit}</Way>
+      </StationInside>
+      <ProjectOrbit
+        ref={orbit}
+        planets={planets}
+        locale={locale}
+        words={space}
+        here={stop === 4}
+        onPoint={(index) => scene.current?.point(index)}
+        onChoose={(index) => scene.current?.choose(index)}
+        onTurn={(amount) => scene.current?.turn(amount)}
       />
     </main>
   );

@@ -1,17 +1,30 @@
 type Page = {
   /** Where each stop after the first screen begins, in pixels. */
-  stops: number[];
-  /** Where the last stop ends. */
-  end: number;
+  launch: number;
+  station: number;
+  corridor: number;
+  /** Where the walk along the corridor ends. */
+  window: number;
+  orbit: number;
 };
 
 /** Turn a scroll position into a place on the journey: 1.5 is between stops. */
-export function travelled(scroll: number, { stops, end }: Page) {
-  const last = stops[stops.length - 1];
-  const next = stops.findIndex((top) => scroll < top);
-  const from = next > 0 ? stops[next - 1] : 0;
-  const progress =
-    next < 0 ? stops.length : next + (scroll - from) / (stops[next] - from);
-  const walk = Math.min(1, Math.max(0, (scroll - last) / (end - last)));
-  return { progress: Math.max(0, progress), walk };
+export function travelled(scroll: number, page: Page) {
+  const { launch, station, corridor, window, orbit } = page;
+  const way = [
+    [0, 0],
+    [launch, 1],
+    [station, 2],
+    [corridor, 3],
+    [window, 3],
+    [orbit, 4],
+  ];
+  const next = way.findIndex(([top]) => scroll < top);
+  const share = (from: number, to: number) =>
+    Math.min(1, Math.max(0, (scroll - from) / (to - from)));
+  const walk = share(corridor, window);
+  if (next < 0) return { progress: 4, walk };
+  const [from, a] = way[Math.max(0, next - 1)];
+  const [to, b] = way[next];
+  return { progress: a + (b - a) * share(from, to), walk };
 }

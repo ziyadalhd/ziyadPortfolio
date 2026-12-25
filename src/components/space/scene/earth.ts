@@ -1,19 +1,9 @@
 import * as THREE from "three";
 
+import { airShell, vertexShader } from "./air";
+
 const AIR = new THREE.Color("#4b9dff");
 const THICKNESS = 1.03;
-
-const vertexShader = /* glsl */ `
-varying vec2 vUv;
-varying vec3 vNormalWorld;
-varying vec3 vSpot;
-void main() {
-  vUv = uv;
-  vNormalWorld = normalize(mat3(modelMatrix) * normal);
-  vec4 spot = modelMatrix * vec4(position, 1.0);
-  vSpot = spot.xyz;
-  gl_Position = projectionMatrix * viewMatrix * spot;
-}`;
 
 const groundShader = /* glsl */ `
 uniform sampler2D dayMap;
@@ -47,22 +37,6 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-const airShader = /* glsl */ `
-uniform float edge;
-uniform vec3 sun;
-uniform vec3 air;
-varying vec3 vNormalWorld;
-varying vec3 vSpot;
-void main() {
-  vec3 normal = normalize(vNormalWorld);
-  vec3 view = normalize(cameraPosition - vSpot);
-  float depth = clamp(abs(dot(normal, view)) / edge, 0.0, 1.0);
-  float lit = 0.05 + smoothstep(-0.35, 0.6, dot(normal, sun));
-  gl_FragColor = vec4(air * pow(depth, 2.4) * lit * 1.7, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
-
 export type EarthMaps = { day: THREE.Texture; night: THREE.Texture };
 
 /** The real Earth, with city lights on its night side and glowing air. */
@@ -74,7 +48,11 @@ export class Earth {
 
   constructor(radius: number, maps: EarthMaps) {
     const ball = new THREE.SphereGeometry(1, 192, 96);
-    const light = { sun: { value: this.sun }, air: { value: AIR } };
+    const light = {
+      sun: { value: this.sun },
+      air: { value: AIR },
+      dim: { value: 1 },
+    };
     this.globe = new THREE.Mesh(
       ball,
       new THREE.ShaderMaterial({
@@ -87,24 +65,8 @@ export class Earth {
         },
       }),
     );
-    const shell = new THREE.Mesh(
-      ball,
-      new THREE.ShaderMaterial({
-        vertexShader,
-        fragmentShader: airShader,
-        uniforms: {
-          ...light,
-          edge: { value: Math.sqrt(1 - 1 / THICKNESS ** 2) },
-        },
-        side: THREE.BackSide,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
     this.globe.scale.setScalar(radius);
-    shell.scale.setScalar(radius * THICKNESS);
-    this.group.add(this.globe, shell);
+    this.group.add(this.globe, airShell(ball, radius, THICKNESS, light));
   }
 
   /** Bring a place, in degrees, to face the visitor, who may be turned. */

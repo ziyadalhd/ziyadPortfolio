@@ -59,6 +59,14 @@ export const ar: Dictionary = {
     board: "ادخل المحطة",
     choose: "اختر شاشة لتقترب منك",
     leave: "العودة إلى الممر",
+    orbitLine: "تطبيقات وأنظمة بنيتها",
+    choosePlanet: "اختر كوكبًا لتستكشف مشروعه",
+    explore: "استكشف المشروع",
+    toOrbit: "العودة إلى المدار",
+    problem: "المشكلة",
+    solution: "الحل",
+    role: "دوري",
+    stack: "التقنيات",
   },
 
   notFound: {

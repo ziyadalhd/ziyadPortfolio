@@ -9,6 +9,7 @@ const float SIZE = ${BOX}.0;
 attribute float seed;
 uniform float time;
 uniform float density;
+uniform vec3 eye;
 varying float vLight;
 varying float vSeed;
 void main() {
@@ -18,7 +19,8 @@ void main() {
   float glide = floor(beat) + smoothstep(0.45, 1.0, fract(beat));
   float roams = step(0.967, fract(seed * 23.0));
   at.x += roams * sign(fract(seed * 41.0) - 0.5) * glide * 5.0;
-  at.x = mod(at.x + SIZE * 0.5, SIZE) - SIZE * 0.5;
+  // The box wraps around the visitor, so the stars never run out.
+  at = mod(at - eye + SIZE * 0.5, SIZE) - SIZE * 0.5 + eye;
   vec4 spot = modelViewMatrix * vec4(at, 1.0);
   float away = -spot.z;
   float twinkle = 0.72 + 0.28 * sin(time * (0.6 + seed * 2.4) + seed * 90.0);
@@ -41,7 +43,11 @@ void main() {
 /** Small, quiet stars on pure black; a few of them wander. */
 export class Stars {
   readonly points: THREE.Points;
-  private readonly uniforms = { time: { value: 0 }, density: { value: 1 } };
+  private readonly uniforms = {
+    time: { value: 0 },
+    density: { value: 1 },
+    eye: { value: new THREE.Vector3() },
+  };
 
   constructor(count: number) {
     const random = randomizer(41);
@@ -67,13 +73,23 @@ export class Stars {
     // Drawn first, so every world covers the stars behind it.
     this.points.renderOrder = -1;
     this.points.frustumCulled = false;
+    this.points.matrixAutoUpdate = false;
   }
 
   setDensity(ratio: number) {
     this.uniforms.density.value = ratio * 1.17;
   }
 
-  update(time: number) {
+  update(time: number, eye: THREE.Vector3) {
     this.uniforms.time.value = time;
+    this.uniforms.eye.value
+      .copy(eye)
+      .applyMatrix4(this.points.matrixWorld.clone().invert());
+  }
+
+  /** The visitor is set down elsewhere, and the sky comes along unchanged. */
+  carry(move: THREE.Matrix4) {
+    this.points.matrix.premultiply(move);
+    this.points.updateMatrixWorld(true);
   }
 }

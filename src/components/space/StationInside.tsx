@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { experiences, type Experience } from "@/data/portfolio";
 import type { Locale } from "@/i18n/config";
@@ -12,6 +12,8 @@ type Props = {
   words: Dictionary["space"];
   here: boolean;
   onChoose: (index: number | null) => void;
+  /** The way onwards. */
+  children: ReactNode;
 };
 
 const when = ({ period, hours }: Experience, locale: Locale) =>
@@ -21,7 +23,7 @@ const when = ({ period, hours }: Experience, locale: Locale) =>
 
 /** The corridor: one screen for each experience, and each can come closer. */
 export function StationInside(props: Props) {
-  const { ref, screens, locale, words, here, onChoose } = props;
+  const { ref, screens, locale, words, here, onChoose, children } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
@@ -76,7 +78,10 @@ export function StationInside(props: Props) {
           </li>
         ))}
       </ul>
-      <p className="choose">{words.choose}</p>
+      <div className="choose">
+        <p>{words.choose}</p>
+        {children}
+      </div>
       <dialog
         ref={dialog}
         className="closeup"

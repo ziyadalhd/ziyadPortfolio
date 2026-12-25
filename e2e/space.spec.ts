@@ -32,7 +32,9 @@ for (const [locale, name, orbit] of [
     await expect(page.locator("h1")).toBeInViewport();
 
     // The keyboard reaches the galaxy, and its stars write the word.
-    const galaxy = page.getByRole("link", { name: orbit });
+    const galaxy = page
+      .locator(".space-start")
+      .getByRole("link", { name: orbit });
     await page.keyboard.press("Tab");
     while (!(await galaxy.evaluate((a) => a === document.activeElement)))
       await page.keyboard.press("Tab");
@@ -100,10 +102,20 @@ for (const [locale, station, board, role, detail, leave] of [
 
     await page.locator("#station").evaluate((stop) => stop.scrollIntoView());
     await expect(page.getByRole("heading", { name: station })).toBeInViewport();
-    await page.getByRole("link", { name: board }).click();
-
     const screens = page.locator(".screen");
     await expect(screens).toHaveCount(4);
+    // Stopping just inside the door must not leave the screens empty.
+    await page.evaluate(() => {
+      const [from, to] = ["#station", "#station-inside"].map(
+        (id) => document.querySelector<HTMLElement>(id)!.offsetTop,
+      );
+      scrollTo({ top: from + (to - from) * 0.65, behavior: "instant" });
+    });
+    await expect(screens.first()).toHaveCSS("opacity", "1", {
+      timeout: 12_000,
+    });
+    await page.locator("#station").evaluate((stop) => stop.scrollIntoView());
+    await page.getByRole("link", { name: board }).click();
     await expect(screens.first()).toHaveCSS("opacity", "1", {
       timeout: 12_000,
     });
@@ -122,6 +134,51 @@ for (const [locale, station, board, role, detail, leave] of [
     await page.keyboard.press("Escape");
     await expect(closeup).toBeHidden();
     await expect(screen).toBeFocused();
+
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    expect(problems).toEqual([]);
+  });
+}
+
+for (const [locale, orbit, project, problem, back] of [
+  ["ar", "مدار المشاريع", "ارتواء", "المشكلة", "العودة إلى المدار"],
+  ["en", "Project Orbit", "Irtiwa", "Problem", "Back to Orbit"],
+]) {
+  test(`${locale}: the galaxy leads to the planets, and one opens`, async ({
+    page,
+  }) => {
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await open(page, locale);
+    await page.locator(".galaxy").click();
+    await expect(page).toHaveURL(/#project-orbit$/, { timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: orbit })).toBeInViewport();
+
+    const planets = page.locator(".planet");
+    await expect(planets).toHaveCount(4);
+    const planet = page.getByRole("button", { name: project });
+    await expect(planet).toHaveCSS("opacity", "1", { timeout: 8000 });
+    // Every planet stays on the screen, and is big enough for a finger.
+    for (const item of await planets.all()) {
+      await expect(item).toBeInViewport({ ratio: 1 });
+      expect((await item.boundingBox())!.width).toBeGreaterThan(44);
+    }
+
+    // They keep moving slowly, so do not wait for one to stand still.
+    const before = (await planet.boundingBox())!;
+    await expect
+      .poll(async () => (await planet.boundingBox())!.x - before.x)
+      .not.toBe(0);
+    await planet.click({ force: true });
+    const story = page.getByRole("dialog", { name: project });
+    await expect(story).toContainText(problem);
+    await expect(story.getByRole("listitem").first()).toBeVisible();
+    const leave = story.getByRole("button", { name: back });
+    await expect(leave).toBeInViewport({ ratio: 1 });
+    await leave.click();
+    await expect(story).toBeHidden();
+    await expect(planet).toBeFocused();
 
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     expect(problems).toEqual([]);
@@ -151,4 +208,8 @@ test("the words stay without WebGL", async ({ page }) => {
   // The experiences become a plain list that still opens.
   await page.locator(".screen").first().click();
   await expect(page.getByRole("dialog")).toContainText("SRS");
+  await page.keyboard.press("Escape");
+  // And so do the projects.
+  await page.locator(".planet").first().click();
+  await expect(page.getByRole("dialog")).toContainText("SwiftUI");
 });

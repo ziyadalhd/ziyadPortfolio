@@ -81,8 +81,8 @@ export class Station {
   }
 
   update(progress: number, aspect: number, inside: boolean) {
-    this.hull.visible = progress > 1 && !inside;
-    this.corridor.visible = progress > 2;
+    this.hull.visible = progress > 1 && progress <= 3 && !inside;
+    this.corridor.visible = progress > 2 && (inside || progress <= 3);
     this.walls.stencilWrite = !inside;
     place(this.hull, stationAt(Math.min(progress, 2), aspect));
     place(this.corridor, corridorAt(aspect));

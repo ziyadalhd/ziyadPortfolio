@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { travelled } from "./travelled";
 
-const page = { stops: [100, 300, 700], end: 900 };
+const page = {
+  launch: 100,
+  station: 300,
+  corridor: 700,
+  window: 900,
+  orbit: 1300,
+};
 
 describe("travelled", () => {
   it.each([
@@ -14,7 +20,10 @@ describe("travelled", () => {
     [500, 2.5, 0],
     [700, 3, 0],
     [800, 3, 0.5],
-    [950, 3, 1],
+    [900, 3, 1],
+    [1100, 3.5, 1],
+    [1300, 4, 1],
+    [1400, 4, 1],
   ])("puts %f at stop %f, %f along the corridor", (scroll, progress, walk) => {
     expect(travelled(scroll, page)).toEqual({ progress, walk });
   });

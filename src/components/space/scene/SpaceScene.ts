@@ -1,31 +1,28 @@
 import * as THREE from "three";
-
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
-import { GALAXY, isTall } from "../layout";
+import { galleryProjects } from "@/data/portfolio";
+
+import { isTall } from "../layout";
+import { Assets } from "./assets";
 import { Astronaut } from "./astronaut";
-import {
-  blend,
-  boardingAt,
-  closeTo,
-  corridorAt,
-  CORRIDOR_SIZE,
-  earthBoarding,
-  viewAt,
-  walkTo,
-} from "./boarding";
+import { boardingAt, corridorAt, earthBoarding } from "./boarding";
 import { softDot } from "./dot";
 import { Earth } from "./earth";
 import { Galaxy } from "./galaxy";
-import { astronautAt, earthAt, EARTH_RADIUS, spot } from "./journey";
+import { astronautAt, earthAt, EARTH_RADIUS } from "./journey";
 import { SunLight } from "./light";
 import { Makkah } from "./makkah";
+import { GALAXY_IN_ORBIT, leapAt } from "./leap";
+import { exploringAt, orbitAt, overview } from "./orbits";
+import { placePlanets } from "./planetButtons";
+import { ProjectOrbit } from "./projectOrbit";
 import { placeScreens } from "./screens";
 import { Stars } from "./stars";
 import { Station } from "./station";
+import { Traveller } from "./traveller";
 
-const { clamp, damp, lerp, smoothstep } = THREE.MathUtils;
+const { smoothstep } = THREE.MathUtils;
 
 export type SceneOptions = {
   canvas: HTMLCanvasElement;
@@ -33,8 +30,16 @@ export type SceneOptions = {
   still: boolean;
   /** The words on the station's screens, laid over the picture. */
   screens: HTMLElement[];
+  /** The projects' buttons, laid over their planets. */
+  planets: HTMLElement[];
   onReady: () => void;
 };
+
+/** Buttons over the picture work only while their place is in view. */
+function show(buttons: HTMLElement[], on: boolean) {
+  if (buttons[0].dataset.on === String(on)) return;
+  for (const button of buttons) button.dataset.on = String(on);
+}
 
 /** The live space behind the page. */
 export class SpaceScene {
@@ -42,7 +47,6 @@ export class SpaceScene {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.1, 500);
   private readonly timer = new THREE.Timer();
-  private readonly pointer = new THREE.Vector2();
   private readonly stars: Stars;
   private readonly galaxy: Galaxy;
   private readonly dot = softDot();
@@ -50,21 +54,16 @@ export class SpaceScene {
   private earth?: Earth;
   private astronaut?: Astronaut;
   private station?: Station;
+  private orbit?: ProjectOrbit;
+  private readonly assets: Assets;
+  private readonly visitor = new Traveller();
+  private readonly small: boolean;
   private readonly sun = new SunLight();
-  private readonly sway = new THREE.Vector2();
   /** How far the page is scrolled, in screens. */
   private screens = 0;
-  /** 0 is the first screen, 1 the launch site, 2 the station, 3 inside it. */
-  private goal = 0;
-  private progress = 0;
-  private flight = 0;
-  /** Along the corridor, from 0 to 1. */
-  private walkGoal = 0;
-  private walk = 0;
-  /** The screen the visitor chose, and how close it has come. */
-  private chosen = 0;
-  private closeGoal = 0;
-  private close = 0;
+  private onLeapt?: () => void;
+  /** Loaded, but never drawn: the first drawing of a thing is slow. */
+  private fresh: THREE.Object3D[] = [];
   private frame = 0;
   private slow = 0;
   private ratio = 1;
@@ -72,6 +71,7 @@ export class SpaceScene {
 
   constructor(private readonly options: SceneOptions) {
     const { canvas } = options;
+    this.small = Math.min(canvas.clientWidth, canvas.clientHeight) < 600;
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -81,7 +81,8 @@ export class SpaceScene {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
     this.renderer.setClearColor("#000");
-    const small = Math.min(canvas.clientWidth, canvas.clientHeight) < 600;
+    this.assets = new Assets(this.renderer);
+    const { small } = this;
     this.stars = new Stars(small ? 5000 : 9000);
     this.galaxy = new Galaxy(small ? 16000 : 42000, this.dot);
     this.scene.add(
@@ -95,7 +96,7 @@ export class SpaceScene {
 
   async load() {
     const [day, night] = await Promise.all(
-      ["earth-day", "earth-night"].map((name) => this.texture(name)),
+      ["earth-day", "earth-night"].map((name) => this.assets.texture(name)),
     );
     if (this.stopped) return;
     this.earth = new Earth(EARTH_RADIUS, { day, night });
@@ -109,11 +110,12 @@ export class SpaceScene {
     this.options.onReady();
     await this.bringAstronaut();
     await this.bringStation();
+    await this.bringOrbit();
   }
 
   /** Loaded after the first screen, which does not need the astronaut. */
   private async bringAstronaut() {
-    const model = await new GLTFLoader().loadAsync("/space/astronaut.glb");
+    const model = await this.assets.model("astronaut");
     if (this.stopped) return;
     const maker = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = maker.fromScene(
@@ -126,18 +128,16 @@ export class SpaceScene {
     if (this.stopped) return;
     this.astronaut = astronaut;
     this.scene.add(astronaut.group);
+    this.fresh.push(astronaut.group);
     this.refresh();
   }
 
   /** Built while the visitor is still between space and the Earth. */
   private async bringStation() {
-    const loader = new GLTFLoader();
-    const { clientWidth, clientHeight } = this.options.canvas;
-    const small = Math.min(clientWidth, clientHeight) < 600;
     const [hull, corridor, light] = await Promise.all([
-      loader.loadAsync("/space/station.glb"),
-      loader.loadAsync("/space/corridor.glb"),
-      this.texture(small ? "corridor-small" : "corridor", false),
+      this.assets.model("station"),
+      this.assets.model("corridor"),
+      this.assets.texture(this.small ? "corridor-small" : "corridor", false),
     ]);
     if (this.stopped) return;
     const station = new Station(hull, corridor, light);
@@ -146,43 +146,77 @@ export class SpaceScene {
     if (this.stopped) return;
     this.station = station;
     this.scene.add(station.hull, station.corridor);
+    this.fresh.push(station.hull, station.corridor);
+    this.visitor.furthest = 3;
+    this.refresh();
+  }
+
+  /** The planets come last: they wait at the end of the way. */
+  private async bringOrbit() {
+    const size = this.small ? "-small" : "";
+    const looks = await Promise.all(
+      galleryProjects.map(async ({ planet }) => ({
+        ...planet!,
+        surface: await this.assets.texture(`${planet!.art}-surface${size}`),
+        night: planet!.lights
+          ? await this.assets.texture(`${planet!.art}-glow${size}`)
+          : undefined,
+      })),
+    );
+    if (this.stopped) return;
+    const orbit = new ProjectOrbit(
+      galleryProjects,
+      looks,
+      this.dot,
+      this.small ? 24000 : 70000,
+    );
+    await this.renderer.compileAsync(orbit.group, this.camera, this.scene);
+    if (this.stopped) return;
+    this.orbit = orbit;
+    this.scene.add(orbit.group);
+    this.fresh.push(orbit.group);
+    this.visitor.furthest = 4;
     this.refresh();
   }
 
   /** The visitor scrolls between the stops, then along the corridor. */
   travel(screens: number, progress: number, walk: number) {
+    const { still } = this.options;
     this.screens = screens;
     // With reduced motion there is no flight, only the views themselves.
-    this.goal = this.options.still ? Math.round(progress) : progress;
-    this.walkGoal = this.options.still ? Math.round(walk * 4) / 4 : walk;
+    this.visitor.goal = still ? Math.round(progress) : progress;
+    this.visitor.walkGoal = still ? Math.round(walk * 4) / 4 : walk;
     this.refresh();
   }
 
-  /** Bring a screen of the corridor close, or step back from it. */
+  /** Bring a screen or a planet close, or step back from it. */
   choose(index: number | null) {
-    if (index !== null) this.chosen = index;
-    this.closeGoal = index === null ? 0 : 1;
+    if (index !== null) this.visitor.chosen = index;
+    this.visitor.closeGoal = index === null ? 0 : 1;
     this.refresh();
+  }
+
+  /** The visitor points at a planet, or stops. */
+  point(index: number | null) {
+    if (this.orbit) this.orbit.pointed = index;
+    this.visitor.pointing = index !== null;
+    this.refresh();
+  }
+
+  /** The visitor's hand turns the chosen planet. */
+  turn(amount: number) {
+    this.orbit?.turn(this.visitor.chosen, amount);
+  }
+
+  /** Dive into the far galaxy; `onLeapt` then moves the page to the orbit. */
+  leap(onLeapt: () => void) {
+    this.onLeapt = onLeapt;
+    this.visitor.startLeap();
   }
 
   /** Without motion, draw again only when something changed. */
   private refresh() {
     if (this.options.still && this.earth) this.draw(12, 0);
-  }
-
-  /** Decoded away from the main thread and uploaded before the first frame. */
-  private async texture(name: string, flip = true) {
-    const loader = new THREE.ImageBitmapLoader();
-    if (flip) loader.setOptions({ imageOrientation: "flipY" });
-    const map = new THREE.Texture(
-      await loader.loadAsync(`/space/${name}.webp`),
-    );
-    map.flipY = false;
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 8;
-    map.needsUpdate = true;
-    if (!this.stopped) this.renderer.initTexture(map);
-    return map;
   }
 
   /** The visitor points at the galaxy, or stops. */
@@ -192,7 +226,7 @@ export class SpaceScene {
   }
 
   setPointer(x: number, y: number) {
-    this.pointer.set(x, y);
+    this.visitor.pointer.set(x, y);
   }
 
   resize() {
@@ -212,75 +246,86 @@ export class SpaceScene {
     this.stars.setDensity(ratio);
   }
 
-  /** Move everything that follows the visitor, smoothly unless still. */
-  private follow(delta: number) {
-    const { pointer, sway } = this;
-    // Until the station is here, wait outside.
-    const goal = this.station ? this.goal : Math.min(this.goal, 2);
-    const ease = (now: number, to: number, speed: number) =>
-      delta ? damp(now, to, speed, delta) : to;
-    // Past the Earth the way is long: a quick scroll must not become a jolt.
-    const limit = (now: number, next: number) => {
-      const most = 0.5 * delta * Math.max(1, Math.abs(goal - now));
-      return delta && Math.max(now, goal) > 1
-        ? now + clamp(next - now, -most, most)
-        : next;
-    };
-    this.progress = limit(this.progress, ease(this.progress, goal, 5));
-    this.flight = limit(
-      this.flight,
-      ease(this.flight, goal, goal > 1 ? 4 : 2.6),
-    );
-    this.walk = ease(this.walk, this.walkGoal, 5);
-    this.close = ease(this.close, this.closeGoal, 4.5);
-    if (!delta) return;
-    sway.x = damp(sway.x, pointer.x * 0.2, 2, delta);
-    sway.y = damp(sway.y, pointer.y * 0.12, 2, delta);
-  }
-
-  /** Put the visitor where the journey says; true once inside the station. */
-  private look() {
-    const { camera, progress, sway } = this;
-    const { aspect } = camera;
-    const stand = blend(
-      walkTo(this.walk, aspect),
-      closeTo(this.chosen, aspect),
-      smoothstep(this.close, 0, 1),
-    );
-    const { eye, turn, view, inside } = viewAt(progress, stand, aspect);
-    camera.position.copy(eye);
-    camera.quaternion.copy(turn);
-    // The corridor is tiny, and so are steps inside it.
-    const step = lerp(1, CORRIDOR_SIZE, clamp(progress - 2, 0, 1) ** 0.3);
-    camera.translateX(sway.x * step * (1 - this.close * 0.7));
-    camera.translateY(sway.y * step * (1 - this.close * 0.7));
-    camera.near = progress > 2 ? 0.01 : 0.1;
-    camera.fov = view;
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
-    return inside;
-  }
-
   private draw(time: number, delta: number) {
-    const { camera, screens, station } = this;
+    const { camera, visitor } = this;
+    visitor.follow(delta);
+    if (visitor.leap === 1) this.land();
+    const planet = galleryProjects[visitor.chosen].slug;
+    const inside = visitor.look(camera, planet);
+    this.stars.update(time, camera.position);
     const { aspect } = camera;
-    this.follow(delta);
-    const inside = this.look();
-    const { progress, flight } = this;
-    this.stars.update(time);
+    const { progress, leap } = visitor;
+    const corridor = corridorAt(aspect);
+    let orbit = orbitAt(aspect);
+    if (this.screens < 0.6) {
+      const at = leapAt(leap ?? 0, this.screens, aspect);
+      const size = at.size * GALAXY_IN_ORBIT;
+      this.galaxy.update(delta, { ...at, size }, leap ?? 0);
+      if (leap !== null)
+        orbit = new THREE.Matrix4().compose(
+          at.position,
+          at.turn,
+          new THREE.Vector3().setScalar(at.size),
+        );
+    }
+    this.galaxy.group.visible = this.screens < 0.6;
+    this.drawEarth(time);
+    this.drawAstronaut(time);
+    this.sun.update(this.scene, leap ? 4 : progress, corridor, orbit);
+    this.drawStation(inside, corridor);
+    this.drawOrbit(time, delta, orbit);
+    if (this.fresh.length) this.warm();
+    this.renderer.render(this.scene, camera);
+  }
 
-    const { x, y, size } = GALAXY[isTall(aspect) ? "tall" : "wide"];
-    this.galaxy.group.visible = screens < 0.6;
-    this.galaxy.place(spot(x, y - screens, 30, aspect), size);
-    this.galaxy.update(delta);
+  /** The leap ends on the very view that waits at the orbit. */
+  private land() {
+    const { aspect } = this.camera;
+    this.onLeapt?.();
+    this.visitor.land();
+    const { eye, turn } = overview(aspect);
+    const there = new THREE.Matrix4().compose(
+      eye,
+      turn,
+      new THREE.Vector3(1, 1, 1),
+    );
+    this.stars.carry(orbitAt(aspect).multiply(there));
+  }
 
+  /** Draw new things once in a single pixel, long before they are needed. */
+  private warm() {
+    const { renderer, fresh } = this;
+    const before = fresh.map(({ visible }) => visible);
+    const culled: THREE.Object3D[] = [];
+    for (const thing of fresh) {
+      thing.visible = true;
+      thing.traverse((part) => {
+        if (part.frustumCulled) culled.push(part);
+        part.frustumCulled = false;
+      });
+    }
+    renderer.setScissorTest(true);
+    renderer.setScissor(0, 0, 1, 1);
+    renderer.render(this.scene, this.camera);
+    renderer.setScissorTest(false);
+    for (const part of culled) part.frustumCulled = true;
+    fresh.forEach((thing, i) => (thing.visible = before[i]));
+    this.fresh = [];
+  }
+
+  private drawEarth(time: number) {
+    const { aspect } = this.camera;
+    const { progress } = this.visitor;
     const earth = this.earth!;
+    earth.group.visible = progress < 4;
     const view =
       progress > 2
         ? earthBoarding(progress, aspect)
         : { ...earthAt(progress, aspect), frame: undefined };
     earth.sun.copy(view.sun);
     earth.group.position.copy(view.position);
+    // During a leap it sinks away as the visitor looks up to the galaxy.
+    earth.group.position.y -= 18 * smoothstep(this.visitor.leap ?? 0, 0, 0.75);
     // The Earth rises into place, then sways slowly under the visitor.
     const rise = this.options.still ? 1 : 1 - Math.exp(-time * 1.1);
     earth.group.position.y -= 2.4 * (1 - rise);
@@ -292,23 +337,65 @@ export class SpaceScene {
     const arrived =
       smoothstep(progress, 0.72, 0.98) * (1 - smoothstep(progress, 1, 1.35));
     this.makkah.update(earth.globe, earth.group.position, arrived, time);
-    this.astronaut?.update(
-      time,
-      flight > 2 && station
-        ? boardingAt(flight, aspect)
-        : astronautAt(flight, aspect),
+  }
+
+  private drawAstronaut(time: number) {
+    const { aspect, position, quaternion } = this.camera;
+    const { flight, arrival } = this.visitor;
+    const where =
+      flight > 3 ? exploringAt : flight > 2 ? boardingAt : astronautAt;
+    const now = where(flight, aspect);
+    // After a leap the astronaut flies in past the visitor.
+    if (now && arrival)
+      now.place.lerp(
+        new THREE.Vector3(-2.5, -2, 3)
+          .applyQuaternion(quaternion)
+          .add(position),
+        arrival,
+      );
+    this.astronaut?.update(time, now);
+  }
+
+  private drawStation(inside: boolean, corridor: THREE.Matrix4) {
+    const { station, camera } = this;
+    if (!station) return;
+    const { progress, flight } = this.visitor;
+    const { screens, canvas } = this.options;
+    station.update(progress, camera.aspect, inside);
+    // Each pair of screens lights up as the astronaut passes: their words lie
+    // on the page, and would cover anyone in front of them.
+    const door = isTall(camera.aspect) ? 2.54 : 2.48;
+    const lit = progress > door && progress < 3.3;
+    show(screens.slice(0, 2), lit);
+    show(screens.slice(2), lit && flight > 2.6);
+    if (inside || progress > 2.4)
+      placeScreens(screens, corridor, camera, canvas);
+  }
+
+  private drawOrbit(time: number, delta: number, frame: THREE.Matrix4) {
+    const { orbit, camera } = this;
+    if (!orbit) return;
+    const { progress, chosen, close, turned, leap } = this.visitor;
+    const { planets, canvas } = this.options;
+    orbit.group.visible = progress > 3 || leap !== null;
+    show(planets, progress > 3.97);
+    if (!orbit.group.visible) return;
+    orbit.update(
+      { time, delta, aspect: camera.aspect },
+      frame,
+      turned,
+      {
+        chosen,
+        near: progress < 4 ? 0 : smoothstep(close, 0, 1),
+        light:
+          leap === null
+            ? smoothstep(progress, 3.2, 3.75)
+            : smoothstep(leap, 0.1, 0.6),
+        born: smoothstep(leap ?? 1, 0.12, 0.8),
+      },
+      camera.quaternion,
     );
-    const corridor = corridorAt(aspect);
-    this.sun.update(this.scene, progress, corridor);
-    if (station) {
-      station.update(progress, aspect, inside);
-      const on = inside && progress > 2.86;
-      const { screens: cards } = this.options;
-      if (cards[0].dataset.on !== String(on))
-        for (const card of cards) card.dataset.on = String(on);
-      if (inside) placeScreens(cards, corridor, camera, this.options.canvas);
-    }
-    this.renderer.render(this.scene, camera);
+    if (progress > 3.9) placePlanets(planets, orbit, camera, canvas);
   }
 
   private readonly tick = (stamp?: number) => {

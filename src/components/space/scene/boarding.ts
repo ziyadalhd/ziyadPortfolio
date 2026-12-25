@@ -58,7 +58,7 @@ export function corridorAt(aspect: number) {
 
 export type Pose = { eye: THREE.Vector3; turn: THREE.Quaternion };
 
-function facing(eye: THREE.Vector3, target: THREE.Vector3): Pose {
+export function facing(eye: THREE.Vector3, target: THREE.Vector3): Pose {
   const look = new THREE.Matrix4().lookAt(eye, target, new THREE.Vector3(0, 1));
   return { eye, turn: new THREE.Quaternion().setFromRotationMatrix(look) };
 }
@@ -119,7 +119,7 @@ export function walkTo(walk: number, aspect: number): Pose {
   );
 }
 
-const turnOf = (frame: THREE.Matrix4) =>
+export const turnOf = (frame: THREE.Matrix4) =>
   new THREE.Quaternion().setFromRotationMatrix(
     new THREE.Matrix4().extractRotation(frame),
   );
@@ -132,7 +132,11 @@ export function earthBoarding(progress: number, aspect: number) {
   const t = smoothstep(progress, 2.1, 2.8);
   const { position, sun } = view;
   const eye = new THREE.Vector3().setFromMatrixPosition(corridor);
-  const behind = new THREE.Vector3(5, -27, -40).applyQuaternion(frame).add(eye);
+  // It sinks out of the way when the visitor leaves through the window.
+  const sink = 26 * smoothstep(progress, 3.05, 3.5);
+  const behind = new THREE.Vector3(5, -27 - sink, -40)
+    .applyQuaternion(frame)
+    .add(eye);
   const away = lerp(position.length(), behind.length(), t);
   position.lerp(behind, t).setLength(away);
   sun.lerp(
@@ -174,7 +178,8 @@ export function viewAt(progress: number, stand: Pose, aspect: number) {
     away.y * far ** 2,
     away.z * far,
   ).add(stand.eye);
-  const within = eye.z < DOOR + 0.05;
+  // A little early: the camera cannot see what is closer than its near plane.
+  const within = eye.z < DOOR + 0.1;
   const depth = eye.z;
   eye.applyMatrix4(corridor);
 

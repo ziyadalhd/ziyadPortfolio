@@ -59,6 +59,14 @@ export const en = {
     board: "Board the Station",
     choose: "Choose a screen to bring it closer",
     leave: "Back to the corridor",
+    orbitLine: "Apps and systems I built",
+    choosePlanet: "Choose a planet to explore its project",
+    explore: "Explore Project",
+    toOrbit: "Back to Orbit",
+    problem: "Problem",
+    solution: "Solution",
+    role: "My Role",
+    stack: "Tech Stack",
   },
 
   notFound: {

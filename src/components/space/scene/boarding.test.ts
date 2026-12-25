@@ -5,6 +5,7 @@ import {
   boardingAt,
   closeTo,
   corridorAt,
+  CORRIDOR_SIZE,
   DOOR,
   SCREENS,
   viewAt,
@@ -34,6 +35,14 @@ describe.each([WIDE, PHONE])("boarding (%f)", (aspect) => {
       const eye = within(viewAt(progress, stand, aspect).eye, aspect);
       if (Math.abs(eye.z - DOOR) < 1)
         expect(Math.hypot(eye.x, eye.y)).toBeLessThan(0.7);
+    }
+  });
+
+  it("is inside before the camera's near plane reaches the door", () => {
+    for (let progress = 2; progress <= 3; progress += 0.001) {
+      const { eye, inside } = viewAt(progress, stand, aspect);
+      const gap = (within(eye, aspect).z - DOOR) * CORRIDOR_SIZE * 0.7;
+      if (!inside) expect(gap).toBeGreaterThan(0.012);
     }
   });
 
