@@ -5,7 +5,6 @@ import { galleryProjects } from "@/data/portfolio";
 import { getProjectPreviews } from "@/data/project-previews";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/types";
-import { Title } from "./Title";
 
 type Props = {
   ref: RefObject<HTMLDivElement | null>;
@@ -48,7 +47,7 @@ export function ProjectOrbit(props: Props) {
       <div ref={ref} id="project-orbit" className="stretch" />
       <div className="hold">
         <div className="words orbit-words">
-          <Title as="h2">{words.orbit}</Title>
+          <h2>{words.orbit}</h2>
           <p>{words.orbitLine}</p>
         </div>
         <ul className="planets">
@@ -122,9 +121,7 @@ function Story({ index, locale, words, children }: StoryProps) {
   ];
   return (
     <div className="story-words">
-      <Title as="h3" id="story-title">
-        {name[locale]}
-      </Title>
+      <h3 id="story-title">{name[locale]}</h3>
       <p className="story-tagline">{tagline[locale]}</p>
       <dl>
         {parts.map(([label, text]) => (

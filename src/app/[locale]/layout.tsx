@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, IBM_Plex_Mono } from "next/font/google";
+import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { notFound } from "next/navigation";
 
 import { arabic, arabicDisplay, arabicText } from "@/app/fonts/arabic";
@@ -20,6 +20,14 @@ import "../globals.css";
 const archivo = Archivo({
   subsets: ["latin"],
   variable: "--font-archivo",
+  display: "swap",
+});
+
+/** The space page in both languages: this family's Latin is IBM Plex Sans. */
+const plexSans = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-plex-sans",
   display: "swap",
 });
 
@@ -107,7 +115,7 @@ export default async function LocaleLayout({
       // data-theme is set by the beforeInteractive script below, before
       // React hydrates, so the server markup never has it — expected.
       suppressHydrationWarning
-      className={`${archivo.variable} ${plexMono.variable} ${arabic.variable} ${arabicDisplay.variable} ${arabicText.variable}`}
+      className={`${archivo.variable} ${plexMono.variable} ${plexSans.variable} ${arabic.variable} ${arabicDisplay.variable} ${arabicText.variable}`}
     >
       <head>
         <script

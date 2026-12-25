@@ -4,7 +4,6 @@ import { TwinTrigger } from "@/components/portfolio/TwinTrigger";
 import { personalInfo } from "@/data/portfolio";
 import type { Dictionary } from "@/i18n/types";
 import { FAR } from "./layout";
-import { Title } from "./Title";
 
 type Props = {
   ref: RefObject<HTMLDivElement | null>;
@@ -41,7 +40,7 @@ export function SendSignal({ ref, dict, here, onFocus }: Props) {
       <div ref={ref} id="signal" className="stretch" />
       <div className="hold">
         <div className="words signal-words">
-          <Title as="h2">{space.signal}</Title>
+          <h2>{space.signal}</h2>
           <p>{space.signalLine}</p>
           <ul>
             {contacts.map(({ name, href }) => (
