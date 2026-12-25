@@ -185,6 +185,25 @@ for (const [locale, orbit, project, problem, back] of [
   });
 }
 
+test("words wait for the picture after a quick way back", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(page, "ar");
+  const jump = (id: string) =>
+    page.evaluate((id) => {
+      const top = id ? document.querySelector<HTMLElement>(id)!.offsetTop : 0;
+      scrollTo({ top, behavior: "instant" });
+    }, id);
+  const name = page.locator(".space-name");
+  await jump("#station");
+  await expect(page.locator(".outside-words")).toHaveCSS("opacity", "1", {
+    timeout: 12_000,
+  });
+  await jump("");
+  // The page is at its top, but the station is still in the picture.
+  await expect(name).toHaveCSS("opacity", "0");
+  await expect(name).toHaveCSS("opacity", "1", { timeout: 12_000 });
+});
+
 test("reduced motion shows a still scene", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, "ar");

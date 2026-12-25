@@ -37,10 +37,10 @@ const WIDE: Record<string, Orbit> = {
   bayn: { away: 8.9, angle: 331, size: 0.95, arc: [-20, 2] },
 };
 const TALL: Record<string, Orbit> = {
-  wasl: { away: 2.6, angle: 128, size: 0.62, arc: [-28, 28] },
-  "h2o-calm": { away: 4.3, angle: 55, size: 0.78, arc: [-1, 28] },
-  "wedding-greetings": { away: 4.6, angle: 241, size: 0.72, arc: [-10, 6] },
-  bayn: { away: 6.1, angle: 293, size: 0.8, arc: [-12, 5] },
+  wasl: { away: 1.55, angle: 150, size: 0.6, arc: [-22, 22] },
+  "h2o-calm": { away: 2.3, angle: 50, size: 0.74, arc: [-18, 18] },
+  "wedding-greetings": { away: 2.95, angle: 228, size: 0.7, arc: [-10, 8] },
+  bayn: { away: 3.55, angle: 308, size: 0.76, arc: [-8, 8] },
 };
 export const ORBIT_RADIUS = 11.5;
 /** Bayn needs room for its ring. */
@@ -49,6 +49,12 @@ const ROOM: Record<string, number> = { bayn: 1.28 };
 export const orbitOf = (slug: string, aspect: number) =>
   (isTall(aspect) ? TALL : WIDE)[slug];
 
+/** On an upright phone the orbits are long, and as wide as the screen allows. */
+export const shapeOf = (aspect: number) =>
+  isTall(aspect)
+    ? new THREE.Vector3(Math.max(1, aspect / 0.46), 1, 1.6)
+    : new THREE.Vector3(1, 1, 1);
+
 /** Where a planet is on its orbit; `turned` goes round once per there and back. */
 export function planetAt(slug: string, turned: number, aspect: number) {
   const { away, angle, arc } = orbitOf(slug, aspect);
@@ -56,21 +62,31 @@ export function planetAt(slug: string, turned: number, aspect: number) {
   const reach = (arc[1] - arc[0]) / 2;
   const rest = Math.asin(-middle / reach);
   const now = degToRad(angle + middle + reach * Math.sin(turned + rest));
-  return new THREE.Vector3(Math.cos(now) * away, 0, Math.sin(now) * away);
+  return new THREE.Vector3(Math.cos(now), 0, Math.sin(now))
+    .multiplyScalar(away)
+    .multiply(shapeOf(aspect));
 }
 
 /** The whole system in view. */
-export const overview = (aspect: number): Pose =>
-  isTall(aspect)
-    ? facing(new THREE.Vector3(0, 19, 17.5), new THREE.Vector3(0, 0, -1))
-    : facing(new THREE.Vector3(0, 5.3, 15.4), new THREE.Vector3(0, -0.35, 0));
+export function overview(aspect: number): Pose {
+  if (!isTall(aspect))
+    return facing(
+      new THREE.Vector3(0, 5.3, 15.4),
+      new THREE.Vector3(0, -0.35, 0),
+    );
+  // The narrower the screen, the further back.
+  const center = new THREE.Vector3(0, 0, -0.2);
+  const back = Math.max(1, 0.46 / aspect);
+  const eye = new THREE.Vector3(0, 19, 17.7).multiplyScalar(back).add(center);
+  return facing(eye, center);
+}
 
 /** Beside a planet, with room for its story. */
 export function openView(slug: string, turned: number, aspect: number): Pose {
   const { turn } = overview(aspect);
   const size = orbitOf(slug, aspect).size * (ROOM[slug] ?? 1);
   const beside = isTall(aspect)
-    ? spot(0.5, 0.215, size / (0.32 * aspect * 0.63), aspect)
+    ? spot(0.5, 0.14, size / (0.32 * aspect * 0.36), aspect)
     : spot(0.235, 0.53, size * 5.58 * Math.max(1, 1.5 / aspect), aspect);
   const eye = planetAt(slug, turned, aspect).sub(beside.applyQuaternion(turn));
   return { eye, turn };

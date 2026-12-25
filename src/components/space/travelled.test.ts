@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { travelled } from "./travelled";
+import { stopAt, travelled } from "./travelled";
 
 const page = {
   launch: 100,
@@ -26,5 +26,21 @@ describe("travelled", () => {
     [1400, 4, 1],
   ])("puts %f at stop %f, %f along the corridor", (scroll, progress, walk) => {
     expect(travelled(scroll, page)).toEqual({ progress, walk });
+  });
+});
+
+describe("stopAt", () => {
+  it.each([
+    [0, 0],
+    [0.2, 0],
+    [0.6, -1],
+    [0.9, 1],
+    [1.5, -1],
+    [2.1, 2],
+    [2.65, 3],
+    [3.4, -1],
+    [4, 4],
+  ])("shows at %f the words of stop %i", (progress, stop) => {
+    expect(stopAt(progress)).toBe(stop);
   });
 });

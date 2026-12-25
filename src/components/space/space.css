@@ -399,8 +399,11 @@ html[lang="ar"] .screen {
   position: relative;
   height: 100lvh;
 }
+/* The journey ends here: the title stays, instead of sliding over planets. */
 .orbit-words {
+  position: fixed;
   top: 9%;
+  pointer-events: none;
 }
 [data-here="true"] .orbit-words {
   transform: none;
@@ -465,7 +468,11 @@ html[lang="ar"] .screen {
   font-size: clamp(16px, 1.45vw, 25px);
   font-weight: 500;
   line-height: 1.6;
-  text-shadow: 0 0 6px #000;
+  /* Keeps the lines of the orbits off the letters. */
+  text-shadow:
+    0 0 4px #000,
+    0 0 4px #000,
+    0 0 8px #000;
 }
 .planet-explore {
   padding: 5px 16px;
@@ -585,11 +592,13 @@ html:has(.story[open]) {
   overflow: hidden;
 }
 
-/* Into the galaxy: the first screen's words step aside. */
+/* The first screen's words step aside for the dive into the galaxy, and wait
+   for the picture on the way back. */
 .space-start > * {
   transition: opacity 400ms;
 }
-.space[data-leaping="true"] .space-start > * {
+.space[data-leaping="true"] .space-start > *,
+.space[data-flat="false"] .space-start[data-here="false"] > * {
   opacity: 0;
   pointer-events: none;
 }
@@ -742,14 +751,14 @@ html:has(.closeup[open]) {
   }
   /* The planet stays above while its story scrolls beneath. */
   .story {
-    top: 43lvh;
-    height: calc(100dvh - 43lvh);
+    top: 26lvh;
+    height: calc(100dvh - 26lvh);
   }
   .story-planet {
     position: fixed;
-    inset: 90px 0 auto;
-    width: 100%;
-    height: calc(43lvh - 90px);
+    inset: 24px 25% auto;
+    width: 50%;
+    height: calc(26lvh - 24px);
   }
   .story-words {
     width: auto;
@@ -758,7 +767,7 @@ html:has(.closeup[open]) {
     justify-content: flex-start;
   }
   .story-words::before {
-    inset: 42lvh 0 0;
+    inset: 25lvh 0 0;
     background: linear-gradient(transparent, #000 12px);
   }
   .story dl {

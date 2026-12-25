@@ -28,3 +28,12 @@ export function travelled(scroll: number, page: Page) {
   const [to, b] = way[next];
   return { progress: a + (b - a) * share(from, to), walk };
 }
+
+/** The stop whose words belong to a place on the journey, or -1 in between. */
+export function stopAt(progress: number) {
+  if (progress < 0.25) return 0;
+  // The corridor is reached well before its stop.
+  if (progress > 2.6 && progress < 3.2) return 3;
+  const nearest = Math.round(progress);
+  return Math.abs(progress - nearest) < 0.15 ? nearest : -1;
+}

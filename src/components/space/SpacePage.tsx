@@ -15,7 +15,7 @@ import type { Dictionary } from "@/i18n/types";
 import { GALAXY } from "./layout";
 import type { SpaceScene } from "./scene/SpaceScene";
 import { ProjectOrbit } from "./ProjectOrbit";
-import { travelled } from "./travelled";
+import { stopAt, travelled } from "./travelled";
 import { StarWord } from "./StarWord";
 import { StationInside } from "./StationInside";
 
@@ -51,8 +51,12 @@ export function SpacePage({ locale, dict }: Props) {
   const [flat, setFlat] = useState(false);
   /** Diving into the far galaxy. */
   const [leaping, setLeaping] = useState(false);
-  /** The stop whose words are on screen. */
-  const [stop, setStop] = useState(0);
+  /** The stop the page is at, and the one the picture has reached. */
+  const [aim, setAim] = useState(0);
+  const [reached, setReached] = useState(0);
+  // After a quick scroll the picture is still flying: words over it would hide
+  // what passes behind them.
+  const stop = aim === reached ? aim : -1;
   const launch = useRef<HTMLElement>(null);
   const outside = useRef<HTMLElement>(null);
   const inside = useRef<HTMLElement>(null);
@@ -78,14 +82,7 @@ export function SpacePage({ locale, dict }: Props) {
       });
       const height = canvas.current!.clientHeight;
       scene.current?.travel(scrollY / height, progress, walk);
-      setStop(
-        // The corridor is reached well before its stop.
-        progress > 2.6 && progress < 3.2
-          ? 3
-          : Math.abs(progress - Math.round(progress)) < 0.2
-            ? Math.round(progress)
-            : -1,
-      );
+      setAim(stopAt(progress));
     };
     travel.current = scroll;
     const resize = () => {
@@ -110,6 +107,7 @@ export function SpacePage({ locale, dict }: Props) {
           screens: screens.current,
           planets: planets.current,
           onReady: () => setReady(true),
+          onStop: setReached,
         });
         scroll();
         await scene.current.load();
@@ -181,7 +179,7 @@ export function SpacePage({ locale, dict }: Props) {
           {dict.localeSwitch.label}
         </a>
       </header>
-      <section className="space-start">
+      <section className="space-start" data-here={stop === 0}>
         <div className="space-name">
           <h1>{dict.spec.hero.name}</h1>
           <p>{space.line}</p>

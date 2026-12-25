@@ -18,8 +18,13 @@ export function placeScreens(
     .multiply(camera.projectionMatrix)
     .multiply(camera.matrixWorldInverse)
     .multiply(corridor);
+  // Read every size before writing: mixed, the browser measures again each time.
+  const sizes = cards.map(({ offsetWidth, offsetHeight }) => ({
+    width: offsetWidth,
+    height: offsetHeight,
+  }));
   cards.forEach((card, i) => {
-    const { offsetWidth: width, offsetHeight: height } = card;
+    const { width, height } = sizes[i];
     const onScreen = new THREE.Matrix4()
       .makeScale(SCREEN.width / width, -SCREEN.height / height, 1)
       .setPosition(-SCREEN.width / 2, SCREEN.height / 2, 0.006);
@@ -29,6 +34,7 @@ export function placeScreens(
     e[10] = 1;
     card.style.transform = `matrix3d(${e.map((n) => n.toFixed(6)).join()})`;
     const depth = e[15] + (e[3] * width + e[7] * height) / 2;
-    card.dataset.behind = String(depth <= 0);
+    const behind = String(depth <= 0);
+    if (card.dataset.behind !== behind) card.dataset.behind = behind;
   });
 }

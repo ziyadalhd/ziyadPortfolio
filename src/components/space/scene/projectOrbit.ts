@@ -1,11 +1,15 @@
 import * as THREE from "three";
+import { Line2 } from "three/examples/jsm/lines/Line2.js";
+import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 
 import type { Project } from "@/data/portfolio";
 
 import { type Companion, bookRing, drops, lanterns } from "./companions";
 import { halo } from "./dot";
 import { spiral } from "./galaxy";
-import { ORBIT_RADIUS, orbitOf, planetAt } from "./orbits";
+import { isTall } from "../layout";
+import { ORBIT_RADIUS, orbitOf, planetAt, shapeOf } from "./orbits";
 import { Planet, type PlanetLook } from "./planet";
 
 const { damp, lerp } = THREE.MathUtils;
@@ -16,12 +20,13 @@ type World = {
   companion?: Companion;
   /** Bayn's ring is part of how it looks from afar. */
   always: boolean;
-  ring: THREE.LineLoop<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+  ring: Line2;
   lit: number;
 };
 
-const circle = new THREE.BufferGeometry().setFromPoints(
-  Array.from({ length: 256 }, (_, i) => {
+const RING = new THREE.Color("#a9c4e8");
+const circle = new LineGeometry().setFromPoints(
+  Array.from({ length: 257 }, (_, i) => {
     const angle = (i / 128) * Math.PI;
     return new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
   }),
@@ -71,10 +76,7 @@ export class ProjectOrbit {
       const planet = new Planet(looks[i], ball, this.sun);
       const companion = companions[slug]?.(dot);
       if (companion) planet.group.add(companion.group);
-      const ring = new THREE.LineLoop(
-        circle,
-        new THREE.LineBasicMaterial({ color: "#a9c4e8", transparent: true }),
-      );
+      const ring = new Line2(circle, new LineMaterial());
       this.group.add(planet.group, ring);
       return { slug, planet, companion, always: slug === "bayn", ring, lit: 0 };
     });
@@ -130,8 +132,13 @@ export class ProjectOrbit {
       );
       planet.group.visible = born > 0 && (own || near < 0.98);
       planet.update(delta, own ? light : others);
-      ring.scale.setScalar(away);
-      ring.material.opacity = others * lerp(0.6, 1, world.lit);
+      ring.scale.copy(shapeOf(aspect)).multiplyScalar(away);
+      // Hair-thin on a desk; a phone's fine pixels need a stronger line.
+      const tall = isTall(aspect);
+      ring.material.linewidth = tall ? 1.4 : 1 / devicePixelRatio;
+      const strength = others * lerp(tall ? 0.72 : 0.6, 1, world.lit);
+      ring.material.color.copy(RING).multiplyScalar(strength);
+      ring.visible = strength > 0.01;
       if (!companion) return;
       companion.group.visible = own
         ? world.always || near > 0.3

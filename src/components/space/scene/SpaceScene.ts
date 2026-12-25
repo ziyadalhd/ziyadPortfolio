@@ -4,6 +4,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { galleryProjects } from "@/data/portfolio";
 
 import { isTall } from "../layout";
+import { stopAt } from "../travelled";
 import { Assets } from "./assets";
 import { Astronaut } from "./astronaut";
 import { boardingAt, corridorAt, earthBoarding } from "./boarding";
@@ -33,6 +34,8 @@ export type SceneOptions = {
   /** The projects' buttons, laid over their planets. */
   planets: HTMLElement[];
   onReady: () => void;
+  /** The picture reached the place of a stop's words, or left it (-1). */
+  onStop: (stop: number) => void;
 };
 
 /** Buttons over the picture work only while their place is in view. */
@@ -62,6 +65,7 @@ export class SpaceScene {
   /** How far the page is scrolled, in screens. */
   private screens = 0;
   private onLeapt?: () => void;
+  private stop = 0;
   /** Loaded, but never drawn: the first drawing of a thing is slow. */
   private fresh: THREE.Object3D[] = [];
   private frame = 0;
@@ -252,6 +256,8 @@ export class SpaceScene {
     if (visitor.leap === 1) this.land();
     const planet = galleryProjects[visitor.chosen].slug;
     const inside = visitor.look(camera, planet);
+    const stop = stopAt(visitor.progress);
+    if (stop !== this.stop) this.options.onStop((this.stop = stop));
     this.stars.update(time, camera.position);
     const { aspect } = camera;
     const { progress, leap } = visitor;
@@ -368,7 +374,7 @@ export class SpaceScene {
     const lit = progress > door && progress < 3.3;
     show(screens.slice(0, 2), lit);
     show(screens.slice(2), lit && flight > 2.6);
-    if (inside || progress > 2.4)
+    if (progress > 2.4 && progress < 3.5)
       placeScreens(screens, corridor, camera, canvas);
   }
 
