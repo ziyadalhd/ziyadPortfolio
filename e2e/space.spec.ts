@@ -219,7 +219,9 @@ for (const [locale, title, launch, twin] of [
     const words = page.locator(".signal-words");
     await expect(words).toHaveCSS("opacity", "1", { timeout: 20_000 });
     await expect(words.getByRole("heading")).toHaveText(title);
-    const links = words.getByRole("link");
+    const contacts = page.locator(".visor");
+    await expect(contacts).toHaveCSS("opacity", "1", { timeout: 20_000 });
+    const links = contacts.getByRole("link");
     await expect(links).toHaveCount(4);
     // Nothing leaves the screen, and no name lies on the words.
     const places = page.locator(".places a");
@@ -231,7 +233,9 @@ for (const [locale, title, launch, twin] of [
         .evaluateAll((items) =>
           items.map((item) => item.getBoundingClientRect().toJSON()),
         );
-    const lines = await boxes(".signal-words :is(h2, p, li, button)");
+    const lines = await boxes(
+      ":is(.signal-words h2, .signal-words button, .visor li)",
+    );
     for (const name of await boxes(".places span"))
       for (const line of lines) {
         const across = name.right > line.left && name.left < line.right;

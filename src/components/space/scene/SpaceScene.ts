@@ -9,7 +9,7 @@ import { Assets } from "./assets";
 import { Astronaut } from "./astronaut";
 import { boardingAt, corridorAt, earthBoarding } from "./boarding";
 import { softDot } from "./dot";
-import { Earth } from "./earth";
+import { Earth, type EarthMaps } from "./earth";
 import { Galaxy } from "./galaxy";
 import { astronautAt, earthAt, EARTH_RADIUS } from "./journey";
 import { SunLight } from "./light";
@@ -18,11 +18,12 @@ import { GALAXY_IN_ORBIT, leapAt } from "./leap";
 import { exploringAt, orbitAt, overview } from "./orbits";
 import { placePlanets } from "./planetButtons";
 import { ProjectOrbit } from "./projectOrbit";
-import { placeScreens } from "./screens";
+import { layOver, placeScreens } from "./screens";
 import { farEarth, signallingAt, viewFrame } from "./signal";
 import { Stars } from "./stars";
 import { Station } from "./station";
 import { Traveller } from "./traveller";
+import { homeReflection, VISOR } from "./visor";
 
 const { smoothstep } = THREE.MathUtils;
 /** Screens to scroll from the first one to the Earth, as in the style sheet. */
@@ -38,6 +39,8 @@ export type SceneOptions = {
   screens: HTMLElement[];
   /** The projects' buttons, laid over their planets. */
   planets: HTMLElement[];
+  /** The ways to answer, laid over the astronaut's visor. */
+  contacts: HTMLElement;
   onReady: () => void;
   /** The picture reached the place of a stop's words, or left it (-1). */
   onStop: (stop: number) => void;
@@ -53,7 +56,7 @@ function show(buttons: HTMLElement[], on: boolean) {
 export class SpaceScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.1, 700);
+  private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
   private readonly timer = new THREE.Timer();
   private readonly stars: Stars;
   private readonly galaxy: Galaxy;
@@ -118,13 +121,13 @@ export class SpaceScene {
     this.timer.connect(document);
     this.tick();
     this.options.onReady();
-    await this.bringAstronaut();
+    await this.bringAstronaut({ day, night });
     await this.bringStation();
     await this.bringOrbit();
   }
 
   /** Loaded after the first screen, which does not need the astronaut. */
-  private async bringAstronaut() {
+  private async bringAstronaut(maps: EarthMaps) {
     const model = await this.assets.model("astronaut");
     if (this.stopped) return;
     const maker = new THREE.PMREMGenerator(this.renderer);
@@ -133,7 +136,8 @@ export class SpaceScene {
       0.04,
     ).texture;
     maker.dispose();
-    const astronaut = new Astronaut(model, this.dot);
+    const home = homeReflection(this.renderer, maps);
+    const astronaut = new Astronaut(model, this.dot, home);
     await this.renderer.compileAsync(astronaut.group, this.camera, this.scene);
     if (this.stopped) return;
     this.astronaut = astronaut;
@@ -415,7 +419,18 @@ export class SpaceScene {
           .add(position),
         arrival,
       );
-    this.astronaut?.update(time, now);
+    const { astronaut, options } = this;
+    if (!astronaut) return;
+    astronaut.update(time, now);
+    show([options.contacts], flight > 4.97);
+    if (flight > 4.9)
+      layOver(
+        [options.contacts],
+        [astronaut.face],
+        VISOR,
+        this.camera,
+        options.canvas,
+      );
   }
 
   private drawStation(inside: boolean, corridor: THREE.Matrix4) {

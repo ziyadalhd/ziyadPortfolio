@@ -3,10 +3,10 @@ import * as THREE from "three";
 import { FAR, isTall } from "../layout";
 import type { Flight } from "./astronaut";
 import type { Pose } from "./boarding";
-import { spot } from "./journey";
+import { spot, VIEW } from "./journey";
 import { exploringAt, orbitAt, overview } from "./orbits";
 
-const { lerp, smootherstep } = THREE.MathUtils;
+const { lerp, smootherstep, smoothstep } = THREE.MathUtils;
 
 /** How far the visitor draws back from the orbit until all is small. */
 const RETREAT = 34;
@@ -26,8 +26,8 @@ const WIDE: FarView = {
 };
 const TALL: FarView = {
   station: { from: [-0.9, -0.3, 9], depth: 30 },
-  earth: { from: [-1.2, 1.4, 190], depth: 540 },
-  size: 0.12,
+  earth: { from: [-1.2, 1.4, 190], depth: 900 },
+  size: 0.1,
 };
 
 /** From 0 among the planets to 1 at the end. */
@@ -84,22 +84,55 @@ export function farEarth(progress: number, aspect: number) {
   };
 }
 
-/** The astronaut leaves the planets with the visitor, and turns to the Earth. */
+/** From the astronaut's waist to the middle of the visor, and its width. */
+const TO_VISOR = new THREE.Vector3(0, 0.793, 0.2);
+const VISOR_WIDTH = 0.338;
+/** The astronaut's size up close, and small in the distance before that. */
+const CLOSE = 3;
+const SMALL = 0.5;
+
+/** Where the astronaut floats so that the visor fills its place on the page. */
+function closeUp(aspect: number) {
+  const tall = isTall(aspect);
+  const { x, y, size } = FAR[tall ? "tall" : "wide"].visor;
+  // A phone is measured across. Lying down it is low, and needs more of it.
+  const across = tall
+    ? size * aspect
+    : size * lerp(1, 1.5, smoothstep(aspect, 1.85, 2.1));
+  const depth = (VISOR_WIDTH * CLOSE) / (2 * VIEW * across);
+  // The shortest phones need the room above the helmet for the words.
+  const lower = tall ? 0.07 * smoothstep(aspect, 0.56, 0.66) : 0;
+  return spot(x, y + lower, depth, aspect).addScaledVector(TO_VISOR, -CLOSE);
+}
+
+/**
+ * The astronaut leaves the planets with the visitor, turns around in the
+ * distance, and flies up until the two are face to face.
+ */
 export function signallingAt(progress: number, aspect: number): Flight {
   const t = drawnBack(progress);
   const from = exploringAt(4, aspect);
   const start = viewFrame(4, aspect).invert();
   const { eye, turn } = signalView(progress, aspect);
-  const { x, y } = FAR[isTall(aspect) ? "tall" : "wide"].astronaut;
-  const place = from.place
-    .applyMatrix4(start)
-    .lerp(spot(x, y, isTall(aspect) ? 12 : 9.5, aspect), t);
-  const rest = [0.05, 2.6, 0.06];
+  const way = new THREE.CatmullRomCurve3([
+    from.place.applyMatrix4(start),
+    spot(isTall(aspect) ? 0.8 : 0.76, 0.66, 11, aspect),
+    closeUp(aspect),
+  ]);
+  const facing = smoothstep(t, 0.3, 0.95);
+  const near = smoothstep(t, 0.4, 1);
   return {
-    place: place.applyQuaternion(turn).add(eye),
-    turn: from.turn.map((angle, i) => lerp(angle, rest[i], t)),
-    thrust: lerp(from.thrust, 0.5, t) + Math.sin(Math.PI * t) * 0.5,
-    size: lerp(from.size!, 0.5, t),
+    place: way.getPoint(t).applyQuaternion(turn).add(eye),
+    turn: from.turn.map((angle) => lerp(angle, 0, facing)),
+    thrust: lerp(from.thrust, 0.5, t) + Math.sin(Math.PI * t) * 0.6,
+    size: Math.exp(
+      lerp(
+        lerp(Math.log(from.size!), Math.log(SMALL), Math.min(1, t / 0.4)),
+        Math.log(CLOSE),
+        near,
+      ),
+    ),
     frame: from.frame!.slerp(turn, t),
+    facing,
   };
 }

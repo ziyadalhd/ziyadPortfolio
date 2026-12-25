@@ -2,8 +2,16 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
 import { FAR } from "../layout";
+import type { Flight } from "./astronaut";
 import { amongPlanets, exploringAt } from "./orbits";
 import { farEarth, farStation, signallingAt, signalView } from "./signal";
+
+/** The middle of the visor of an astronaut who looks at the visitor. */
+const visorOf = ({ place, size, frame }: Flight) =>
+  new THREE.Vector3(0, 0.793, 0.2)
+    .multiplyScalar(size!)
+    .applyQuaternion(frame!)
+    .add(place);
 
 describe.each([
   ["wide", 16 / 9],
@@ -38,7 +46,7 @@ describe.each([
     const things = {
       earth: farEarth(5, aspect).position,
       station: new THREE.Vector3().setFromMatrixPosition(farStation(5, aspect)),
-      astronaut: signallingAt(5, aspect).place,
+      visor: visorOf(signallingAt(5, aspect)),
     };
     for (const [name, place] of Object.entries(things)) {
       const { x, y } = onPage(place);

@@ -1,12 +1,15 @@
 import type { CSSProperties, FocusEvent, RefObject } from "react";
 
 import { TwinTrigger } from "@/components/portfolio/TwinTrigger";
+import { ContactIcon } from "./ContactIcon";
 import { personalInfo } from "@/data/portfolio";
 import type { Dictionary } from "@/i18n/types";
 import { FAR } from "./layout";
 
 type Props = {
   ref: RefObject<HTMLDivElement | null>;
+  /** The scene lays these over the astronaut's visor. */
+  contacts: RefObject<HTMLUListElement | null>;
   dict: Dictionary;
   here: boolean;
   onFocus: (event: FocusEvent<HTMLElement>) => void;
@@ -27,37 +30,40 @@ const spotOf = (thing: (typeof PLACES)[number]["thing"]) =>
   }) as CSSProperties;
 
 /** The end: the whole journey from afar, and the ways to answer it. */
-export function SendSignal({ ref, dict, here, onFocus }: Props) {
-  const { space, spec } = dict;
-  const contacts = [
-    { name: spec.s7.emailLabel, href: `mailto:${personalInfo.email}` },
-    { name: "LinkedIn", href: personalInfo.linkedin },
-    { name: "GitHub", href: personalInfo.github },
-    { name: space.resume, href: personalInfo.resume },
-  ];
+export function SendSignal({ ref, contacts, dict, here, onFocus }: Props) {
+  const { space } = dict;
+  const ways = [
+    {
+      icon: "mail",
+      name: space.mail,
+      href: `mailto:${personalInfo.email}`,
+    },
+    { icon: "linkedin", name: "LinkedIn", href: personalInfo.linkedin },
+    { icon: "github", name: "GitHub", href: personalInfo.github },
+    { icon: "resume", name: space.resume, href: personalInfo.resume },
+  ] as const;
   return (
     <section className="signal" data-here={here} onFocus={onFocus}>
       <div ref={ref} id="signal" className="stretch" />
       <div className="hold">
         <div className="words signal-words">
           <h2>{space.signal}</h2>
-          <p>{space.signalLine}</p>
-          <ul>
-            {contacts.map(({ name, href }) => (
-              <li key={href}>
-                <a
-                  className="pill"
-                  href={href}
-                  target={href.startsWith("mailto:") ? undefined : "_blank"}
-                  rel="noopener noreferrer"
-                >
-                  {name}
-                </a>
-              </li>
-            ))}
-          </ul>
           <TwinTrigger label={space.twin} />
         </div>
+        <ul ref={contacts} className="visor" data-on="false">
+          {ways.map(({ icon, name, href }) => (
+            <li key={icon}>
+              <a
+                href={href}
+                target={icon === "mail" ? undefined : "_blank"}
+                rel="noopener noreferrer"
+              >
+                <ContactIcon of={icon} />
+                {name}
+              </a>
+            </li>
+          ))}
+        </ul>
         {/* Everything the visitor passed is a way back to it. */}
         <nav className="places" aria-label={space.places}>
           {PLACES.map(({ id, name, thing }) => (

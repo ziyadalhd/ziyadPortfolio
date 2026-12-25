@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { isTall } from "../layout";
 
 /** Half the height the camera sees, one unit away. */
-const VIEW = Math.tan(THREE.MathUtils.degToRad(35 / 2));
+export const VIEW = Math.tan(THREE.MathUtils.degToRad(35 / 2));
 export const EARTH_RADIUS = 30;
 const { lerp, smootherstep } = THREE.MathUtils;
 

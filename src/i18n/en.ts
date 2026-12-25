@@ -50,7 +50,6 @@ export const en = {
   },
 
   space: {
-    home: "Back to the start",
     line: "I engineer apps and systems, from idea to launch.",
     orbit: "Project Orbit",
     launch: "Launch Site",
@@ -64,7 +63,7 @@ export const en = {
     explore: "Explore Project",
     toOrbit: "Back to Orbit",
     signal: "Send a Signal",
-    signalLine: "Get in touch",
+    mail: "Email",
     resume: "Résumé",
     twin: "Ask My Digital Twin",
     places: "Places on the journey",

@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import {
   useEffect,
   useRef,
@@ -15,6 +14,7 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/types";
 import { GALAXY, isTall } from "./layout";
 import type { SpaceScene } from "./scene/SpaceScene";
+import { OrbitLanguage, turnMoon } from "./OrbitLanguage";
 import { ProjectOrbit } from "./ProjectOrbit";
 import { SendSignal } from "./SendSignal";
 import { scrollerOf } from "./scroller";
@@ -79,6 +79,8 @@ export function SpacePage({ locale, dict }: Props) {
   const signal = useRef<HTMLDivElement>(null);
   const screens = useRef<HTMLButtonElement[]>([]);
   const planets = useRef<HTMLButtonElement[]>([]);
+  const contacts = useRef<HTMLUListElement>(null);
+  const language = useRef<HTMLAnchorElement>(null);
   const travel = useRef<() => void>(undefined);
   const lit = touched || pointed;
   const other = locale === "ar" ? "en" : "ar";
@@ -102,6 +104,8 @@ export function SpacePage({ locale, dict }: Props) {
     const scroll = () => {
       const { progress, walk } = travelled(scroller.scrollTop, places());
       scene.current?.travel(progress, walk);
+      // The corridor counts as a stop of its own.
+      turnMoon(language.current!, (progress + walk) / 6);
       setAim(stopAt(progress));
     };
     travel.current = scroll;
@@ -139,6 +143,7 @@ export function SpacePage({ locale, dict }: Props) {
           sky: sky.current!,
           screens: screens.current,
           planets: planets.current,
+          contacts: contacts.current!,
           onReady: () => setReady(true),
           onStop: setReached,
         });
@@ -220,17 +225,11 @@ export function SpacePage({ locale, dict }: Props) {
         aria-hidden="true"
       />
       <header className="space-bar">
-        <a href={`/${locale}/preview/space`} aria-label={space.home}>
-          <Image src="/space/helmet.webp" width={56} height={56} alt="" />
-        </a>
-        <a
-          className="space-language"
-          href={`/${other}/preview/space`}
-          hrefLang={other}
-          lang={other}
-        >
-          {dict.localeSwitch.label}
-        </a>
+        <OrbitLanguage
+          ref={language}
+          other={other}
+          label={dict.localeSwitch.label}
+        />
       </header>
       <div ref={journey} className="journey">
         <section className="space-start" data-here={stop === 0} onFocus={bring}>
@@ -311,6 +310,7 @@ export function SpacePage({ locale, dict }: Props) {
         />
         <SendSignal
           ref={signal}
+          contacts={contacts}
           dict={dict}
           here={stop === 5}
           onFocus={bring}

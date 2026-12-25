@@ -50,7 +50,6 @@ export const ar: Dictionary = {
   },
 
   space: {
-    home: "العودة إلى البداية",
     line: "أهندس التطبيقات والأنظمة، من الفكرة إلى الإطلاق.",
     orbit: "مدار المشاريع",
     launch: "نقطة الانطلاق",
@@ -64,8 +63,8 @@ export const ar: Dictionary = {
     explore: "استكشف المشروع",
     toOrbit: "العودة إلى المدار",
     signal: "أرسل إشارة",
-    signalLine: "تواصل معي",
-    resume: "السيرة الذاتية",
+    mail: "البريد",
+    resume: "السيرة",
     twin: "اسأل توأمي الرقمي",
     places: "محطات الرحلة",
     problem: "المشكلة",
