@@ -49,15 +49,11 @@ export const en = {
     },
   },
 
-  voyage: {
-    openMenu: "Open the menu",
-    closeMenu: "Close the menu",
-    begin: "Start the journey",
-    web: "Web",
-    mobile: "Mobile",
-    arrivalTitle: "We made it. Ask me anything.",
-    arrivalBody:
-      "My digital twin knows my projects and experience, and answers right away.",
+  space: {
+    home: "Back to the start",
+    line: "I engineer apps and systems, from idea to launch.",
+    orbit: "Project Orbit",
+    launch: "Launch Site",
   },
 
   notFound: {

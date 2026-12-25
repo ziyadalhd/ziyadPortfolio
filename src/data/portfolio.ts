@@ -28,6 +28,13 @@ export const personalInfo = {
   volunteerHours: "262+",
 } as const;
 
+export const education = {
+  university: { en: "Umm Al-Qura University", ar: "جامعة أم القرى" },
+  degree: { en: "B.S. Software Engineering", ar: "بكالوريوس هندسة البرمجيات" },
+  period: "2023 - 2027",
+  gpa: { en: "GPA 3.73 of 4.00", ar: "المعدل التراكمي 3.73 من 4.00" },
+};
+
 export const journey: {
   period: Localized;
   title: Localized;
@@ -75,8 +82,8 @@ export const journey: {
   {
     period: { en: "2023 - 2027", ar: "2023 - 2027" },
     title: {
-      en: "B.S. Software Engineering - Umm Al-Qura University",
-      ar: "بكالوريوس هندسة البرمجيات - جامعة أم القرى",
+      en: `${education.degree.en} - ${education.university.en}`,
+      ar: `${education.degree.ar} - ${education.university.ar}`,
     },
     detail: {
       en: "Building a strong foundation in software architecture, data structures, requirements engineering, UML modelling and testing. Current GPA: 3.73/4.00.",
@@ -84,6 +91,17 @@ export const journey: {
     },
   },
 ];
+
+export type PlanetArt = {
+  color: string;
+  /** Picture name in /public/space, as in `bayn-surface.webp`. */
+  art?: string;
+  /** Strength of the night lights in `<art>-glow.webp`. */
+  lights?: number;
+  /** Wet gloss, from 0 to 1. */
+  shine?: number;
+  ring?: boolean;
+};
 
 export type Project = {
   /** Stable React key and analytics id; never translated. */
@@ -112,11 +130,14 @@ export type Project = {
   };
   /** Brand names - never translated. */
   stack: string[];
+  /** How its planet looks; without it, one is painted from the slug. */
+  planet?: PlanetArt;
 };
 
 export const projects: Project[] = [
   {
     slug: "bayn",
+    planet: { color: "#b98aff", art: "bayn", ring: true },
     name: { ar: "نادي بين الثقافي", en: "Bayn Cultural Club" },
     tagline: {
       ar: "منصة لتنظيم الفعاليات الثقافية",
@@ -196,6 +217,7 @@ export const projects: Project[] = [
   },
   {
     slug: "wedding-greetings",
+    planet: { color: "#ff7f9b", art: "tahani", lights: 6 },
     name: { ar: "تهاني", en: "Wedding Greetings" },
     tagline: {
       ar: "تهنئة من الضيوف وبطاقة للذكرى",
@@ -274,6 +296,7 @@ export const projects: Project[] = [
   },
   {
     slug: "wasl",
+    planet: { color: "#ffb04d", art: "wasl", lights: 1.05 },
     name: { ar: "وصل", en: "Wasl" },
     tagline: {
       ar: "النقل والسكن الطلابي، في مكان واحد.",
@@ -359,6 +382,7 @@ export const projects: Project[] = [
   },
   {
     slug: "h2o-calm",
+    planet: { color: "#35dcf2", art: "irtiwa", shine: 0.9 },
     name: { ar: "ارتواء", en: "Irtiwa" },
     tagline: { ar: "كل رشفة، خطوة لهدفك.", en: "Every sip, a little closer." },
     title: {

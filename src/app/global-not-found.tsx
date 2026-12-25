@@ -10,7 +10,6 @@ import "./globals.css";
 
 const archivo = Archivo({
   subsets: ["latin"],
-  weight: ["400", "700", "800"],
   variable: "--font-archivo",
   display: "swap",
 });
