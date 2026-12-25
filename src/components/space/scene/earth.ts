@@ -107,10 +107,11 @@ export class Earth {
     this.group.add(this.globe, shell);
   }
 
-  /** Bring a place, in degrees, to face the visitor. */
-  face(latitude: number, longitude: number) {
+  /** Bring a place, in degrees, to face the visitor, who may be turned. */
+  face(latitude: number, longitude: number, frame?: THREE.Quaternion) {
     const { degToRad } = THREE.MathUtils;
-    this.group.rotation.x = degToRad(latitude);
+    this.group.rotation.set(degToRad(latitude), 0, 0);
+    if (frame) this.group.quaternion.premultiply(frame);
     this.globe.rotation.y = -Math.PI / 2 - degToRad(longitude);
   }
 }

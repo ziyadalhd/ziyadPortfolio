@@ -1,6 +1,6 @@
-"""Build the models and write them to public/space as GLB files.
+"""Build the astronaut and write it to public/space as a GLB file.
 
-Run: Blender -b --python blender/export_web.py -- [astronaut] [station]
+Run: Blender -b --python blender/export_web.py
 """
 
 import sys
@@ -15,10 +15,9 @@ sys.path.insert(0, str(HERE))
 
 import kit  # noqa: E402
 from astronaut import build_astronaut  # noqa: E402
-from station import build_station  # noqa: E402
 
 
-def bake_shading(objects, samples=24):
+def bake_shading(objects, samples=128):
     """Bake soft contact shadows into vertex colours, so the browser gets them free."""
     scene = bpy.context.scene
     if "cycles" not in bpy.context.preferences.addons:
@@ -54,16 +53,11 @@ def export(name, objects):
 
 def main():
     kit.DETAIL = 0.5
-    chosen = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
-    for name, build in (("astronaut", build_astronaut), ("station", build_station)):
-        if chosen and name not in chosen:
-            continue
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        objects = list(build().values())
-        bake_shading(objects)
-        if name == "astronaut":
-            bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "astronaut.blend"), compress=True)
-        export(name, objects)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    objects = list(build_astronaut().values())
+    bake_shading(objects)
+    bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "astronaut.blend"), compress=True)
+    export("astronaut", objects)
 
 
 main()

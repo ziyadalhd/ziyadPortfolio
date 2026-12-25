@@ -70,6 +70,64 @@ for (const [locale, place, university] of [
   });
 }
 
+for (const [locale, station, board, role, detail, leave] of [
+  [
+    "ar",
+    "محطة الخبرات",
+    "ادخل المحطة",
+    "متدرب هندسة برمجيات",
+    "وثائق المتطلبات",
+    "العودة إلى الممر",
+  ],
+  [
+    "en",
+    "Experience Station",
+    "Board the Station",
+    "Software Engineering Intern",
+    "requirements (SRS)",
+    "Back to the corridor",
+  ],
+]) {
+  test(`${locale}: the station opens, and a screen comes close`, async ({
+    page,
+  }) => {
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const corridor = page.waitForResponse(/corridor\.glb/);
+    await open(page, locale);
+    expect((await corridor).ok()).toBe(true);
+
+    await page.locator("#station").evaluate((stop) => stop.scrollIntoView());
+    await expect(page.getByRole("heading", { name: station })).toBeInViewport();
+    await page.getByRole("link", { name: board }).click();
+
+    const screens = page.locator(".screen");
+    await expect(screens).toHaveCount(4);
+    await expect(screens.first()).toHaveCSS("opacity", "1", {
+      timeout: 12_000,
+    });
+
+    // The keyboard walks to a screen, opens it, and steps back.
+    const screen = page.getByRole("button", { name: role });
+    await page.keyboard.press("Tab");
+    await expect(screen).toBeFocused();
+    await expect(screen).toBeInViewport({ ratio: 0.9 });
+    await page.keyboard.press("Enter");
+    const closeup = page.getByRole("dialog", { name: role });
+    await expect(closeup).toContainText(detail);
+    await expect(closeup.getByRole("button", { name: leave })).toBeInViewport({
+      ratio: 1,
+    });
+    await page.keyboard.press("Escape");
+    await expect(closeup).toBeHidden();
+    await expect(screen).toBeFocused();
+
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    expect(problems).toEqual([]);
+  });
+}
+
 test("reduced motion shows a still scene", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, "ar");
@@ -90,4 +148,7 @@ test("the words stay without WebGL", async ({ page }) => {
   await page.goto("/ar/preview/space");
   await expect(page.locator("h1")).toBeInViewport();
   await expect(page.locator(".galaxy")).toBeVisible();
+  // The experiences become a plain list that still opens.
+  await page.locator(".screen").first().click();
+  await expect(page.getByRole("dialog")).toContainText("SRS");
 });

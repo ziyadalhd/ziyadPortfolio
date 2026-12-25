@@ -80,148 +80,148 @@ export function SiteChrome({
         {dict.skipToContent}
       </a>
       {!journey && (
-      <header className="site-header">
-        <div className="header-shell">
-          <a
-            className="site-wordmark"
-            href={`/${locale}`}
-            aria-label={s.hero.name}
-          >
-            <span className="wordmark-name" aria-hidden="true">
-              {locale === "ar" ? "زيـاد" : s.hero.firstName}
-            </span>
-          </a>
-          <nav className="site-nav" aria-label={s.navigation}>
+        <header className="site-header">
+          <div className="header-shell">
             <a
-              href={`/${locale}#s4`}
-              aria-current={
-                path.includes("/projects/") ? "location" : undefined
-              }
+              className="site-wordmark"
+              href={`/${locale}`}
+              aria-label={s.hero.name}
             >
-              {s.s4.heading}
-            </a>
-            <a href={`/${locale}#about`}>{s.s1.heading}</a>
-          </nav>
-          <div className="site-tools">
-            <a
-              className="language-switch"
-              href={otherPath}
-              hrefLang={otherLocale}
-              aria-label={dict.localeSwitch.aria}
-            >
-              <Icon name="globe" />
-            </a>
-            <button
-              className="theme-switch"
-              onClick={toggleTheme}
-              type="button"
-            >
-              <span
-                className="theme-label-light"
-                aria-label={s.theme.switchToDark}
-              >
-                <Icon name="moon" />
+              <span className="wordmark-name" aria-hidden="true">
+                {locale === "ar" ? "زيـاد" : s.hero.firstName}
               </span>
-              <span
-                className="theme-label-dark"
-                aria-label={s.theme.switchToLight}
-              >
-                <Icon name="sun" />
-              </span>
-            </button>
-            <a
-              className="contact-button"
-              href={personalInfo.whatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {s.s7.contact}
-              <Icon name="arrow" />
             </a>
-          </div>
-        </div>
-      </header>
-      )}
-      {children}
-      {!journey && (
-      <footer id="contact" className="site-footer" aria-label={s.s7.heading}>
-        <div className="footer-main page-width">
-          <div className="footer-invitation">
-            <h2>{s.s7.heading}</h2>
-            <p className="footer-available">{s.hero.available}</p>
-            <a
-              className="contact-button footer-whatsapp"
-              href={personalInfo.whatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {s.s7.contact}
-              <Icon name="arrow" />
-            </a>
-            {path !== `/${locale}` && <TwinTrigger label={s.s6.open} />}
-          </div>
-          <nav className="footer-navigation" aria-label={s.navigation}>
-            <h3>{s.footer.navigation}</h3>
-            <a href={`/${locale}#s4`}>{s.s4.heading}</a>
-            <a href={`/${locale}#about`}>{s.s1.heading}</a>
-            <a
-              href={personalInfo.resume}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {s.s5.annexView}
-            </a>
-          </nav>
-          <div className="footer-connect">
-            <h3>{s.footer.contact}</h3>
-            <a className="footer-email" href={`mailto:${personalInfo.email}`}>
-              <Icon name="mail" />
-              {s.s7.emailLabel}
-            </a>
-            <div className="footer-links">
+            <nav className="site-nav" aria-label={s.navigation}>
               <a
-                href={personalInfo.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn"
-                title="LinkedIn"
+                href={`/${locale}#s4`}
+                aria-current={
+                  path.includes("/projects/") ? "location" : undefined
+                }
               >
-                <Image
-                  src="/brands/linkedin.svg"
-                  width={20}
-                  height={20}
-                  alt=""
-                />
-                <span>LinkedIn</span>
+                {s.s4.heading}
               </a>
+              <a href={`/${locale}#about`}>{s.s1.heading}</a>
+            </nav>
+            <div className="site-tools">
               <a
-                href={personalInfo.github}
+                className="language-switch"
+                href={otherPath}
+                hrefLang={otherLocale}
+                aria-label={dict.localeSwitch.aria}
+              >
+                <Icon name="globe" />
+              </a>
+              <button
+                className="theme-switch"
+                onClick={toggleTheme}
+                type="button"
+              >
+                <span
+                  className="theme-label-light"
+                  aria-label={s.theme.switchToDark}
+                >
+                  <Icon name="moon" />
+                </span>
+                <span
+                  className="theme-label-dark"
+                  aria-label={s.theme.switchToLight}
+                >
+                  <Icon name="sun" />
+                </span>
+              </button>
+              <a
+                className="contact-button"
+                href={personalInfo.whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="GitHub"
-                title="GitHub"
               >
-                <Image
-                  className="brand-monochrome"
-                  src="/brands/github.svg"
-                  width={20}
-                  height={20}
-                  alt=""
-                />
-                <span>GitHub</span>
+                {s.s7.contact}
+                <Icon name="arrow" />
               </a>
             </div>
           </div>
-        </div>
-        <div className="footer-bottom page-width">
-          <span>{s.footer.prepared}</span>
-          <bdi>© 2026</bdi>
-          <a href="#main-content">
-            {s.footer.backTo0}
-            <Icon name="down" className="up-arrow" />
-          </a>
-        </div>
-      </footer>
+        </header>
+      )}
+      {children}
+      {!journey && (
+        <footer id="contact" className="site-footer" aria-label={s.s7.heading}>
+          <div className="footer-main page-width">
+            <div className="footer-invitation">
+              <h2>{s.s7.heading}</h2>
+              <p className="footer-available">{s.hero.available}</p>
+              <a
+                className="contact-button footer-whatsapp"
+                href={personalInfo.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {s.s7.contact}
+                <Icon name="arrow" />
+              </a>
+              {path !== `/${locale}` && <TwinTrigger label={s.s6.open} />}
+            </div>
+            <nav className="footer-navigation" aria-label={s.navigation}>
+              <h3>{s.footer.navigation}</h3>
+              <a href={`/${locale}#s4`}>{s.s4.heading}</a>
+              <a href={`/${locale}#about`}>{s.s1.heading}</a>
+              <a
+                href={personalInfo.resume}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {s.s5.annexView}
+              </a>
+            </nav>
+            <div className="footer-connect">
+              <h3>{s.footer.contact}</h3>
+              <a className="footer-email" href={`mailto:${personalInfo.email}`}>
+                <Icon name="mail" />
+                {s.s7.emailLabel}
+              </a>
+              <div className="footer-links">
+                <a
+                  href={personalInfo.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="LinkedIn"
+                  title="LinkedIn"
+                >
+                  <Image
+                    src="/brands/linkedin.svg"
+                    width={20}
+                    height={20}
+                    alt=""
+                  />
+                  <span>LinkedIn</span>
+                </a>
+                <a
+                  href={personalInfo.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="GitHub"
+                  title="GitHub"
+                >
+                  <Image
+                    className="brand-monochrome"
+                    src="/brands/github.svg"
+                    width={20}
+                    height={20}
+                    alt=""
+                  />
+                  <span>GitHub</span>
+                </a>
+              </div>
+            </div>
+          </div>
+          <div className="footer-bottom page-width">
+            <span>{s.footer.prepared}</span>
+            <bdi>© 2026</bdi>
+            <a href="#main-content">
+              {s.footer.backTo0}
+              <Icon name="down" className="up-arrow" />
+            </a>
+          </div>
+        </footer>
       )}
       <dialog
         id="twin-dialog"

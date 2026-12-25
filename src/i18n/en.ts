@@ -54,6 +54,11 @@ export const en = {
     line: "I engineer apps and systems, from idea to launch.",
     orbit: "Project Orbit",
     launch: "Launch Site",
+    station: "Experience Station",
+    stationLine: "Experience and training",
+    board: "Board the Station",
+    choose: "Choose a screen to bring it closer",
+    leave: "Back to the corridor",
   },
 
   notFound: {

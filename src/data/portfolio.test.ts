@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { LOCALES } from "@/i18n/config";
 
-import { journey, projects, type Localized } from "./portfolio";
+import { experiences, journey, projects, type Localized } from "./portfolio";
 
 function missingLocales(value: Localized<string | string[]>, path: string) {
   return LOCALES.filter((locale) => {
@@ -35,6 +35,15 @@ describe("portfolio data", () => {
 
   it("gives every project a non-empty stack", () => {
     expect(projects.filter((p) => p.stack.length === 0)).toEqual([]);
+  });
+
+  it("translates every experience", () => {
+    const gaps = experiences.flatMap(({ id, hours, ...item }) =>
+      Object.entries({ ...item, ...(hours && { hours }) }).flatMap(
+        ([field, value]) => missingLocales(value, `${id}.${field}`),
+      ),
+    );
+    expect(gaps).toEqual([]);
   });
 
   it("translates every journey entry", () => {

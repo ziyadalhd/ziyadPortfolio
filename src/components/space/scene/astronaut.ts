@@ -2,7 +2,6 @@ import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { halo } from "./dot";
-import type { astronautAt } from "./journey";
 
 /** Spots measured in the Blender model. */
 const NOZZLES = [-0.1, 0.1].map((x) => new THREE.Vector3(x, 1.03, -0.25));
@@ -13,6 +12,15 @@ const LAMPS: [part: string, spot: number[], color: string, size: number][] = [
 ];
 const SIZE = 0.62;
 
+export type Flight = {
+  place: THREE.Vector3;
+  /** Lean, turn and roll, within `frame` if there is one. */
+  turn: number[];
+  thrust: number;
+  frame?: THREE.Quaternion;
+  size?: number;
+};
+
 /** The traveller who flies ahead of the visitor. */
 export class Astronaut {
   readonly group = new THREE.Group();
@@ -22,11 +30,12 @@ export class Astronaut {
   constructor(model: GLTF, dot: THREE.Texture) {
     model.scene.traverse((part) => {
       this.parts[part.name] = part;
+      // After the station's hatch, which clears what is behind it.
+      part.renderOrder = 5;
     });
     // Turn around the waist rather than the feet.
     model.scene.position.y = -1;
     this.group.add(model.scene);
-    this.group.scale.setScalar(SIZE);
     this.group.visible = false;
 
     for (const [part, spot, color, size] of LAMPS) {
@@ -55,18 +64,20 @@ export class Astronaut {
     }
   }
 
-  update(time: number, now: ReturnType<typeof astronautAt>) {
+  update(time: number, now: Flight | null) {
     this.group.visible = Boolean(now);
     if (!now) return;
-    const { place, turn, thrust } = now;
+    const { place, turn, thrust, frame, size = SIZE } = now;
+    this.group.scale.setScalar(size);
     this.group.position.copy(place);
-    this.group.position.y += Math.sin(time * 0.75) * 0.03;
+    this.group.position.y += (Math.sin(time * 0.75) * 0.03 * size) / SIZE;
     this.group.rotation.set(
       turn[0] + Math.sin(time * 0.5) * 0.02,
       turn[1],
       turn[2] + Math.sin(time * 0.45) * 0.03,
       "YXZ",
     );
+    if (frame) this.group.quaternion.premultiply(frame);
     const { Head, LegLeft, LegRight, ArmRight } = this.parts;
     Head.rotation.x = -0.45;
     ArmRight.rotation.x = 0.5;

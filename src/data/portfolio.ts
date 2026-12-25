@@ -35,6 +35,76 @@ export const education = {
   gpa: { en: "GPA 3.73 of 4.00", ar: "المعدل التراكمي 3.73 من 4.00" },
 };
 
+export type Experience = {
+  id: "municipality" | "volunteering" | "flutter" | "python";
+  role: Localized;
+  place: Localized;
+  period: Localized;
+  hours?: Localized;
+  detail: Localized;
+};
+
+const internship: Experience = {
+  id: "municipality",
+  role: { en: "Software Engineering Intern", ar: "متدرب هندسة برمجيات" },
+  place: { en: "Holy Makkah Municipality", ar: "أمانة العاصمة المقدسة" },
+  period: { en: "Jun 2026 - Dec 2026", ar: "يونيو 2026 - ديسمبر 2026" },
+  detail: {
+    en: "Reviewed requirements (SRS) documents for municipal systems and turned them into clear user flows. Analysed a proposed platform and wrote its section of the business analysis document, defining the requirements for the development team.",
+    ar: "راجعت وثائق المتطلبات SRS للأنظمة البلدية وحوّلتها إلى مسارات استخدام واضحة. وحلّلت منصة مقترحة، وكتبت قسمها في وثيقة تحليل الأعمال لتحديد متطلباتها لفريق التطوير.",
+  },
+};
+
+const volunteering: Experience = {
+  id: "volunteering",
+  role: { en: "Community Volunteer", ar: "متطوع مجتمعي" },
+  place: {
+    en: "National Volunteering Platform",
+    ar: "المنصة الوطنية للعمل التطوعي",
+  },
+  period: { en: "2024 - Present", ar: "2024 - حتى الآن" },
+  hours: { en: "262+ hours", ar: "أكثر من 262 ساعة" },
+  detail: {
+    en: "Completed 262+ verified hours supporting digital outreach and community initiatives aligned with Saudi Vision 2030.",
+    ar: "أنجزت أكثر من 262 ساعة تطوعية موثّقة في المبادرات المجتمعية والتوعية الرقمية ضمن مستهدفات رؤية السعودية 2030.",
+  },
+};
+
+export const trainings: Experience[] = [
+  {
+    id: "flutter",
+    role: {
+      en: "Flutter Application Development Bootcamp",
+      ar: "معسكر تطوير تطبيقات Flutter",
+    },
+    place: { en: "Hash Plus", ar: "Hash Plus" },
+    period: { en: "2025", ar: "2025" },
+    hours: { en: "30 hours", ar: "30 ساعة" },
+    detail: {
+      en: "A 30-hour bootcamp in building apps with Flutter, the framework behind the front end of my graduation project, WASL.",
+      ar: "معسكر من 30 ساعة في بناء التطبيقات بإطار Flutter، وهو الإطار الذي بنيت به واجهة مشروع تخرجي وصل.",
+    },
+  },
+  {
+    id: "python",
+    role: { en: "Python 101", ar: "Python 101" },
+    place: { en: "Satr", ar: "سطر" },
+    period: { en: "2023", ar: "2023" },
+    detail: {
+      en: "An introductory course in programming with Python.",
+      ar: "دورة تمهيدية في البرمجة بلغة Python.",
+    },
+  },
+];
+
+/** The screens inside the Experience Station, nearest first. */
+export const experiences = [internship, volunteering, ...trainings];
+
+const inOneLine = ({ role, place }: Experience): Localized => ({
+  en: `${role.en} - ${place.en}`,
+  ar: `${role.ar} - ${place.ar}`,
+});
+
 export const journey: {
   period: Localized;
   title: Localized;
@@ -45,16 +115,10 @@ export const journey: {
   refClause?: string;
 }[] = [
   {
-    period: { en: "Jun 2026 - Dec 2026", ar: "يونيو 2026 - ديسمبر 2026" },
+    period: internship.period,
     tag: { en: "Professional experience", ar: "خبرة مهنية" },
-    title: {
-      en: "Software Engineering Intern - Holy Makkah Municipality",
-      ar: "متدرب هندسة برمجيات - أمانة العاصمة المقدسة",
-    },
-    detail: {
-      en: "Reviewed requirements (SRS) documents for municipal systems and turned them into clear user flows. Analysed a proposed platform and wrote its section of the business analysis document, defining the requirements for the development team.",
-      ar: "راجعت وثائق المتطلبات SRS للأنظمة البلدية وحوّلتها إلى مسارات استخدام واضحة. وحلّلت منصة مقترحة، وكتبت قسمها في وثيقة تحليل الأعمال لتحديد متطلباتها لفريق التطوير.",
-    },
+    title: inOneLine(internship),
+    detail: internship.detail,
   },
   {
     period: { en: "2025 - 2026", ar: "2025 - 2026" },
@@ -69,15 +133,9 @@ export const journey: {
     refClause: "4.3",
   },
   {
-    period: { en: "2024 - Present", ar: "2024 - حتى الآن" },
-    title: {
-      en: "Community Volunteer - National Volunteering Platform",
-      ar: "متطوع مجتمعي - المنصة الوطنية للعمل التطوعي",
-    },
-    detail: {
-      en: "Completed 262+ verified hours supporting digital outreach and community initiatives aligned with Saudi Vision 2030.",
-      ar: "أنجزت أكثر من 262 ساعة تطوعية موثّقة في المبادرات المجتمعية والتوعية الرقمية ضمن مستهدفات رؤية السعودية 2030.",
-    },
+    period: volunteering.period,
+    title: inOneLine(volunteering),
+    detail: volunteering.detail,
   },
   {
     period: { en: "2023 - 2027", ar: "2023 - 2027" },

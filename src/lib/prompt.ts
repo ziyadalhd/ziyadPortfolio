@@ -4,6 +4,7 @@ import {
   personalInfo,
   projects,
   skillCategories,
+  trainings,
   type Project,
 } from "@/data/portfolio";
 import type { Locale } from "@/i18n/config";
@@ -40,6 +41,13 @@ const journeyFacts = journey
   .map((item) => `- ${item.period.en} — ${item.title.en}: ${item.detail.en}`)
   .join("\n");
 
+const trainingFacts = trainings
+  .map(({ role, place, period, hours }) => {
+    const facts = [place.en, period.en, ...(hours ? [hours.en] : [])];
+    return `- ${role.en} (${facts.join(", ")})`;
+  })
+  .join("\n");
+
 const skillFacts = skillCategories
   .map((category) => `- ${category.key}: ${category.techs.join(", ")}`)
   .join("\n");
@@ -68,8 +76,7 @@ Projects:
 ${projectFacts}
 
 Certifications:
-- Python 101 (Satr, 2023)
-- Flutter Application Development Bootcamp (Hash Plus, 2025, 30 hours)
+${trainingFacts}
 
 Volunteering:
 - ${personalInfo.volunteerHours} verified volunteering hours via National Volunteering Platform in Saudi Arabia

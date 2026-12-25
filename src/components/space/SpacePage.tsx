@@ -8,7 +8,9 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/types";
 import { GALAXY } from "./layout";
 import type { SpaceScene } from "./scene/SpaceScene";
+import { travelled } from "./travelled";
 import { StarWord } from "./StarWord";
+import { StationInside } from "./StationInside";
 
 import "./space.css";
 
@@ -22,15 +24,30 @@ const galaxySpot = {
   "--tall-y": percent(GALAXY.tall.y),
 } as CSSProperties;
 
-/** The journey: space with the name and a distant galaxy, then the Earth. */
+const Way = ({ to, children }: { to: string; children: string }) => (
+  <a className="way" href={to}>
+    <span>{children}</span>
+    <svg viewBox="0 0 24 12" aria-hidden="true">
+      <path d="M2 2l10 8 10-8" />
+    </svg>
+  </a>
+);
+
+/** The journey: space, the Earth, then the station and its corridor. */
 export function SpacePage({ locale, dict }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<SpaceScene>(undefined);
   const [ready, setReady] = useState(false);
   const [called, setCalled] = useState(false);
   const [pointed, setPointed] = useState(false);
-  const [landed, setLanded] = useState(false);
+  /** Without WebGL the page is plain text on black. */
+  const [flat, setFlat] = useState(false);
+  /** The stop whose words are on screen. */
+  const [stop, setStop] = useState(0);
   const launch = useRef<HTMLElement>(null);
+  const outside = useRef<HTMLElement>(null);
+  const inside = useRef<HTMLElement>(null);
+  const screens = useRef<HTMLButtonElement[]>([]);
   const lit = called || pointed;
   const other = locale === "ar" ? "en" : "ar";
   const { space } = dict;
@@ -39,9 +56,22 @@ export function SpacePage({ locale, dict }: Props) {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let cancelled = false;
     const scroll = () => {
-      const progress = Math.min(1, scrollY / launch.current!.offsetTop);
-      scene.current?.travel(scrollY / canvas.current!.clientHeight, progress);
-      setLanded(progress > 0.8);
+      const { offsetTop, offsetHeight } = inside.current!;
+      const { progress, walk } = travelled(scrollY, {
+        stops: [
+          launch.current!.offsetTop,
+          outside.current!.offsetTop,
+          offsetTop,
+        ],
+        end: offsetTop + offsetHeight - innerHeight,
+      });
+      const height = canvas.current!.clientHeight;
+      scene.current?.travel(scrollY / height, progress, walk);
+      setStop(
+        Math.abs(progress - Math.round(progress)) < 0.2
+          ? Math.round(progress)
+          : -1,
+      );
     };
     const resize = () => {
       scene.current?.resize();
@@ -62,6 +92,7 @@ export function SpacePage({ locale, dict }: Props) {
         scene.current = new SpaceScene({
           canvas: canvas.current!,
           still,
+          screens: screens.current,
           onReady: () => setReady(true),
         });
         scroll();
@@ -69,6 +100,7 @@ export function SpacePage({ locale, dict }: Props) {
       } catch (error) {
         // Without WebGL the words stay on plain black.
         console.warn("The 3D scene could not start.", error);
+        setFlat(true);
       }
     });
 
@@ -92,7 +124,7 @@ export function SpacePage({ locale, dict }: Props) {
   useEffect(() => scene.current?.light(lit), [lit]);
 
   return (
-    <main id="main-content" className="space">
+    <main id="main-content" className="space" data-flat={flat}>
       <canvas
         ref={canvas}
         className="space-stage"
@@ -129,20 +161,17 @@ export function SpacePage({ locale, dict }: Props) {
         >
           <StarWord text={space.orbit} lit={lit} />
         </a>
-        <a className="to-earth" href="#launch-site">
-          <span>{space.launch}</span>
-          <svg viewBox="0 0 24 12" aria-hidden="true">
-            <path d="M2 2l10 8 10-8" />
-          </svg>
-        </a>
+        <div className="to-earth">
+          <Way to="#launch-site">{space.launch}</Way>
+        </div>
       </section>
       <section
         ref={launch}
         id="launch-site"
         className="launch"
-        data-landed={landed}
+        data-here={stop === 1}
       >
-        <div className="launch-words">
+        <div className="words launch-words">
           <h2>{space.launch}</h2>
           <p className="launch-university">{education.university[locale]}</p>
           <p>{education.degree[locale]}</p>
@@ -150,8 +179,31 @@ export function SpacePage({ locale, dict }: Props) {
             <bdi dir="ltr">{education.period}</bdi>
           </p>
           <p>{education.gpa[locale]}</p>
+          <Way to="#station">{space.station}</Way>
         </div>
       </section>
+      <section
+        ref={outside}
+        id="station"
+        className="outside"
+        data-here={stop === 2}
+      >
+        <div className="words outside-words">
+          <h2>{space.station}</h2>
+          <p>{space.stationLine}</p>
+          <a className="pill" href="#station-inside">
+            {space.board}
+          </a>
+        </div>
+      </section>
+      <StationInside
+        ref={inside}
+        screens={screens}
+        locale={locale}
+        words={space}
+        here={stop === 3}
+        onChoose={(index) => scene.current?.choose(index)}
+      />
     </main>
   );
 }
