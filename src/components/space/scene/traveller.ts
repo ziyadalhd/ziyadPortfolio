@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { Spring } from "../spring";
 import { blend, closeTo, CORRIDOR_SIZE, viewAt, walkTo } from "./boarding";
 import { amongPlanets, leavingAt } from "./orbits";
 
@@ -19,19 +20,19 @@ const steady = (progress: number) =>
 export class Traveller {
   /** 0 first screen, 1 Earth, 2 station, 3 inside it, 4 project orbit. */
   goal = 0;
-  progress = 0;
+  private readonly way = new Spring(8, 1.1);
   /** The furthest stop that has loaded. */
   furthest = 2;
   /** The astronaut's own progress, a little behind the visitor's. */
-  flight = 0;
+  private readonly wake = new Spring(6, 1.1);
   /** Along the corridor, from 0 to 1. */
   walkGoal = 0;
   /** The screen or planet the visitor chose, and how close it has come. */
   chosen = 0;
   closeGoal = 0;
-  close = 0;
+  private readonly approach = new Spring(7);
   readonly pointer = new THREE.Vector2();
-  private walk = 0;
+  private readonly walk = new Spring(8);
   private readonly sway = new THREE.Vector2();
   /** Diving into the galaxy, from 0 to 1; null outside a leap. */
   leap: number | null = null;
@@ -43,6 +44,16 @@ export class Traveller {
   pointing = false;
   private pace = 1;
 
+  get progress() {
+    return this.way.value;
+  }
+  get flight() {
+    return this.wake.value;
+  }
+  get close() {
+    return this.approach.value;
+  }
+
   /** Move towards the goals: smoothly, or at once when nothing may move. */
   follow(delta: number) {
     const { pointer, sway } = this;
@@ -50,18 +61,10 @@ export class Traveller {
     // Easing alone never quite arrives.
     const ease = (now: number, to: number, speed: number) =>
       delta && Math.abs(to - now) > 0.0005 ? damp(now, to, speed, delta) : to;
-    // Past the Earth the way is long: a quick scroll must not become a jolt.
-    const limit = (now: number, next: number) => {
-      const most = 0.5 * delta * Math.max(1, Math.abs(goal - now));
-      return delta && Math.max(now, goal) > 1
-        ? now + clamp(next - now, -most, most)
-        : next;
-    };
-    const flying = goal > 1 ? 4 : 2.6;
-    this.progress = limit(this.progress, ease(this.progress, goal, 5));
-    this.flight = limit(this.flight, ease(this.flight, goal, flying));
-    this.walk = ease(this.walk, this.walkGoal, 5);
-    this.close = ease(this.close, this.closeGoal, 4.5);
+    this.way.follow(goal, delta);
+    this.wake.follow(goal, delta);
+    this.walk.follow(this.walkGoal, delta);
+    this.approach.follow(this.closeGoal, delta);
     this.arrival = ease(this.arrival, 0, 2.2);
     const rest = this.pointing || this.closeGoal > 0;
     this.pace = ease(this.pace, Number(!rest), 3);
@@ -82,7 +85,9 @@ export class Traveller {
 
   /** Stand at the goal at once: the view there is the one the leap ended on. */
   land() {
-    this.progress = this.flight = Math.min(this.goal, this.furthest);
+    const here = Math.min(this.goal, this.furthest);
+    this.way.set(here);
+    this.wake.set(here);
     this.leap = null;
     this.arrival = 1;
   }
@@ -94,7 +99,7 @@ export class Traveller {
       return { ...pose, view: 35, inside: false };
     }
     const stand = blend(
-      walkTo(this.walk, aspect),
+      walkTo(this.walk.value, aspect),
       closeTo(this.chosen, aspect),
       smoothstep(this.close, 0, 1),
     );

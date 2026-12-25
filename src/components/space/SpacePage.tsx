@@ -6,16 +6,18 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type FocusEvent,
   type MouseEvent,
 } from "react";
 
 import { education } from "@/data/portfolio";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/types";
-import { GALAXY } from "./layout";
+import { GALAXY, isTall } from "./layout";
 import type { SpaceScene } from "./scene/SpaceScene";
 import { ProjectOrbit } from "./ProjectOrbit";
-import { stopAt, travelled } from "./travelled";
+import { settle } from "./settle";
+import { restsOf, stopAt, travelled } from "./travelled";
 import { StarWord } from "./StarWord";
 import { StationInside } from "./StationInside";
 
@@ -30,6 +32,11 @@ const galaxySpot = {
   "--tall-x": percent(GALAXY.tall.x),
   "--tall-y": percent(GALAXY.tall.y),
 } as CSSProperties;
+
+/** The keyboard may reach words before the journey does. */
+const bring = ({ currentTarget, target }: FocusEvent<HTMLElement>) => {
+  if (target.matches(":focus-visible")) currentTarget.scrollIntoView();
+};
 
 const Way = ({ to, children }: { to: string; children: string }) => (
   <a className="way" href={to}>
@@ -57,6 +64,8 @@ export function SpacePage({ locale, dict }: Props) {
   // After a quick scroll the picture is still flying: words over it would hide
   // what passes behind them.
   const stop = aim === reached ? aim : -1;
+  const page = useRef<HTMLElement>(null);
+  const sky = useRef<HTMLDivElement>(null);
   const launch = useRef<HTMLElement>(null);
   const outside = useRef<HTMLElement>(null);
   const inside = useRef<HTMLElement>(null);
@@ -71,17 +80,19 @@ export function SpacePage({ locale, dict }: Props) {
   useEffect(() => {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let cancelled = false;
-    const scroll = () => {
+    const places = () => {
       const { offsetTop, offsetHeight } = inside.current!;
-      const { progress, walk } = travelled(scrollY, {
+      return {
         launch: launch.current!.offsetTop,
         station: outside.current!.offsetTop,
         corridor: offsetTop,
-        window: offsetTop + offsetHeight - innerHeight,
+        window: offsetTop + offsetHeight - canvas.current!.clientHeight,
         orbit: orbit.current!.offsetTop,
-      });
-      const height = canvas.current!.clientHeight;
-      scene.current?.travel(scrollY / height, progress, walk);
+      };
+    };
+    const scroll = () => {
+      const { progress, walk } = travelled(scrollY, places());
+      scene.current?.travel(progress, walk);
       setAim(stopAt(progress));
     };
     travel.current = scroll;
@@ -98,12 +109,17 @@ export function SpacePage({ locale, dict }: Props) {
     addEventListener("scroll", scroll, { passive: true });
     addEventListener("pointermove", move, { passive: true });
 
+    const unsettle = still
+      ? undefined
+      : settle(() => restsOf(places())(isTall(innerWidth / innerHeight)));
+
     void import("./scene/SpaceScene").then(async ({ SpaceScene }) => {
       if (cancelled) return;
       try {
         scene.current = new SpaceScene({
           canvas: canvas.current!,
           still,
+          sky: sky.current!,
           screens: screens.current,
           planets: planets.current,
           onReady: () => setReady(true),
@@ -121,6 +137,7 @@ export function SpacePage({ locale, dict }: Props) {
 
     return () => {
       cancelled = true;
+      unsettle?.();
       removeEventListener("resize", resize);
       removeEventListener("scroll", scroll);
       removeEventListener("pointermove", move);
@@ -137,6 +154,18 @@ export function SpacePage({ locale, dict }: Props) {
   }, [ready]);
 
   useEffect(() => scene.current?.light(lit), [lit]);
+
+  // The stars leave the place of the words being read.
+  useEffect(() => {
+    const words = page.current!.querySelector(
+      '[data-here="true"] :is(.space-name, .words)',
+    );
+    if (!words) return scene.current?.hush(null);
+    const place = words.getBoundingClientRect();
+    // The first words may still be gliding in with the galaxy.
+    if (stop === 0) place.y -= sky.current!.getBoundingClientRect().top;
+    scene.current?.hush(place);
+  }, [stop, ready]);
 
   /** Straight into the galaxy, instead of the long way past the Earth. */
   const leap = (event: MouseEvent) => {
@@ -155,6 +184,7 @@ export function SpacePage({ locale, dict }: Props) {
 
   return (
     <main
+      ref={page}
       id="main-content"
       className="space"
       data-flat={flat}
@@ -179,26 +209,28 @@ export function SpacePage({ locale, dict }: Props) {
           {dict.localeSwitch.label}
         </a>
       </header>
-      <section className="space-start" data-here={stop === 0}>
-        <div className="space-name">
-          <h1>{dict.spec.hero.name}</h1>
-          <p>{space.line}</p>
-        </div>
-        <a
-          className="galaxy"
-          style={galaxySpot}
-          data-lit={lit}
-          href="#project-orbit"
-          onClick={leap}
-          onPointerEnter={() => setPointed(true)}
-          onPointerLeave={() => setPointed(false)}
-          onFocus={() => setPointed(true)}
-          onBlur={() => setPointed(false)}
-        >
-          <StarWord text={space.orbit} lit={lit} />
-        </a>
-        <div className="to-earth">
-          <Way to="#launch-site">{space.launch}</Way>
+      <section className="space-start" data-here={stop === 0} onFocus={bring}>
+        <div ref={sky} className="space-sky">
+          <div className="space-name">
+            <h1>{dict.spec.hero.name}</h1>
+            <p>{space.line}</p>
+          </div>
+          <a
+            className="galaxy"
+            style={galaxySpot}
+            data-lit={lit}
+            href="#project-orbit"
+            onClick={leap}
+            onPointerEnter={() => setPointed(true)}
+            onPointerLeave={() => setPointed(false)}
+            onFocus={() => setPointed(true)}
+            onBlur={() => setPointed(false)}
+          >
+            <StarWord text={space.orbit} lit={lit} />
+          </a>
+          <div className="to-earth">
+            <Way to="#launch-site">{space.launch}</Way>
+          </div>
         </div>
       </section>
       <section
@@ -206,6 +238,7 @@ export function SpacePage({ locale, dict }: Props) {
         id="launch-site"
         className="launch"
         data-here={stop === 1}
+        onFocus={bring}
       >
         <div className="words launch-words">
           <h2>{space.launch}</h2>
@@ -223,6 +256,7 @@ export function SpacePage({ locale, dict }: Props) {
         id="station"
         className="outside"
         data-here={stop === 2}
+        onFocus={bring}
       >
         <div className="words outside-words">
           <h2>{space.station}</h2>

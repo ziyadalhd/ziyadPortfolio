@@ -29,9 +29,18 @@ export function travelled(scroll: number, page: Page) {
   return { progress: a + (b - a) * share(from, to), walk };
 }
 
+/** The places worth resting at, in pixels. */
+export function restsOf({ launch, station, corridor, window, orbit }: Page) {
+  return (tall: boolean) => {
+    // On a phone the corridor is a walk from screen to screen.
+    const walk = tall ? [0, 0.25, 0.5, 0.75, 1] : [0, 1];
+    const inside = walk.map((part) => corridor + part * (window - corridor));
+    return [0, launch, station, ...inside, orbit];
+  };
+}
+
 /** The stop whose words belong to a place on the journey, or -1 in between. */
 export function stopAt(progress: number) {
-  if (progress < 0.25) return 0;
   // The corridor is reached well before its stop.
   if (progress > 2.6 && progress < 3.2) return 3;
   const nearest = Math.round(progress);

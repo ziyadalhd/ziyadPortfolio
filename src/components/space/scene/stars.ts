@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { randomizer } from "./random";
 
 const BOX = 110;
+const { damp } = THREE.MathUtils;
 
 const vertexShader = /* glsl */ `
 const float SIZE = ${BOX}.0;
@@ -10,6 +11,8 @@ attribute float seed;
 uniform float time;
 uniform float density;
 uniform vec3 eye;
+uniform vec4 words;
+uniform float hush;
 varying float vLight;
 varying float vSeed;
 void main() {
@@ -28,6 +31,9 @@ void main() {
   vSeed = seed;
   gl_PointSize = clamp((1.0 + pow(seed, 9.0) * 4.0) * 38.0 / away, 1.8, 5.0) * density;
   gl_Position = projectionMatrix * spot;
+  // None behind words: near Arabic letters they read as extra dots.
+  vec2 aside = abs(gl_Position.xy / gl_Position.w - words.xy) / words.zw;
+  vLight *= 1.0 - hush * (1.0 - smoothstep(0.9, 1.15, max(aside.x, aside.y)));
 }`;
 
 const fragmentShader = /* glsl */ `
@@ -47,6 +53,8 @@ export class Stars {
     time: { value: 0 },
     density: { value: 1 },
     eye: { value: new THREE.Vector3() },
+    words: { value: new THREE.Vector4(0, 0, 1, 1) },
+    hush: { value: 0 },
   };
 
   constructor(count: number) {
@@ -85,6 +93,14 @@ export class Stars {
     this.uniforms.eye.value
       .copy(eye)
       .applyMatrix4(this.points.matrixWorld.clone().invert());
+  }
+
+  /** Fade out behind words: the middle and half the size of their place. */
+  quiet(words: THREE.Vector4 | null, delta: number) {
+    const { hush, words: place } = this.uniforms;
+    const goal = Number(words !== null);
+    if (words) place.value.copy(words);
+    hush.value = delta ? damp(hush.value, goal, 5, delta) : goal;
   }
 
   /** The visitor is set down elsewhere, and the sky comes along unchanged. */

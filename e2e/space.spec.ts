@@ -193,7 +193,7 @@ test("words wait for the picture after a quick way back", async ({ page }) => {
       const top = id ? document.querySelector<HTMLElement>(id)!.offsetTop : 0;
       scrollTo({ top, behavior: "instant" });
     }, id);
-  const name = page.locator(".space-name");
+  const name = page.locator(".space-sky");
   await jump("#station");
   await expect(page.locator(".outside-words")).toHaveCSS("opacity", "1", {
     timeout: 12_000,
@@ -202,6 +202,39 @@ test("words wait for the picture after a quick way back", async ({ page }) => {
   // The page is at its top, but the station is still in the picture.
   await expect(name).toHaveCSS("opacity", "0");
   await expect(name).toHaveCSS("opacity", "1", { timeout: 12_000 });
+});
+
+test("resting near a stop glides to it, and open space is left alone", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(page, "ar");
+  const rest = (screens: number) =>
+    page.evaluate((screens) => {
+      const { offsetTop } = document.querySelector<HTMLElement>("#station")!;
+      const top = offsetTop + screens * innerHeight;
+      scrollTo({ top, behavior: "instant" });
+    }, screens);
+  /** How many screens the page is from the station. */
+  const away = () =>
+    page.evaluate(() => {
+      const { offsetTop } = document.querySelector<HTMLElement>("#station")!;
+      return (scrollY - offsetTop) / innerHeight;
+    });
+  await rest(-1.2);
+  await page.waitForTimeout(1500);
+  expect(await away()).toBeCloseTo(-1.2, 1);
+  await rest(-0.5);
+  await expect.poll(away, { timeout: 5_000 }).toBeCloseTo(0, 2);
+  const words = page.locator(".outside-words");
+  await expect(words).toHaveCSS("opacity", "1", { timeout: 12_000 });
+  // The words stay in place, and leaving the stop is not a fight.
+  const place = await words.boundingBox();
+  await rest(0.2);
+  await page.waitForTimeout(1500);
+  expect(await away()).toBeCloseTo(0.2, 1);
+  expect((await words.boundingBox())!.y).toBeCloseTo(place!.y, 0);
+  await expect(words).toHaveCSS("opacity", "1");
 });
 
 test("reduced motion shows a still scene", async ({ page }) => {

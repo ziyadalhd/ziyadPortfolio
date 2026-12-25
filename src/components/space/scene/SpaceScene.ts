@@ -24,11 +24,15 @@ import { Station } from "./station";
 import { Traveller } from "./traveller";
 
 const { smoothstep } = THREE.MathUtils;
+/** Screens to scroll from the first one to the Earth, as in the style sheet. */
+const TO_EARTH = 2.5;
 
 export type SceneOptions = {
   canvas: HTMLCanvasElement;
   /** Reduced motion: one still picture. */
   still: boolean;
+  /** The first screen's words: they pass by together with the galaxy. */
+  sky: HTMLElement;
   /** The words on the station's screens, laid over the picture. */
   screens: HTMLElement[];
   /** The projects' buttons, laid over their planets. */
@@ -62,8 +66,9 @@ export class SpaceScene {
   private readonly visitor = new Traveller();
   private readonly small: boolean;
   private readonly sun = new SunLight();
-  /** How far the page is scrolled, in screens. */
-  private screens = 0;
+  /** Where words are being read, as shares of the screen. */
+  private words: THREE.Vector4 | null = null;
+  private size = "";
   private onLeapt?: () => void;
   private stop = 0;
   /** Loaded, but never drawn: the first drawing of a thing is slow. */
@@ -184,9 +189,8 @@ export class SpaceScene {
   }
 
   /** The visitor scrolls between the stops, then along the corridor. */
-  travel(screens: number, progress: number, walk: number) {
+  travel(progress: number, walk: number) {
     const { still } = this.options;
-    this.screens = screens;
     // With reduced motion there is no flight, only the views themselves.
     this.visitor.goal = still ? Math.round(progress) : progress;
     this.visitor.walkGoal = still ? Math.round(walk * 4) / 4 : walk;
@@ -233,8 +237,27 @@ export class SpaceScene {
     this.visitor.pointer.set(x, y);
   }
 
+  /** Keep the stars from behind the words being read. */
+  hush(words: DOMRect | null) {
+    const { clientWidth, clientHeight } = this.options.canvas;
+    this.words =
+      words &&
+      new THREE.Vector4(
+        (words.left + words.right) / clientWidth - 1,
+        1 - (words.top + words.bottom) / clientHeight,
+        (words.width + 32) / clientWidth,
+        (words.height + 24) / clientHeight,
+      );
+    this.refresh();
+  }
+
   resize() {
     const { clientWidth, clientHeight } = this.options.canvas;
+    // A phone's sliding toolbar resizes the page but not the picture, and
+    // building the picture again would interrupt the motion.
+    const size = [clientWidth, clientHeight, devicePixelRatio].join();
+    if (size === this.size) return;
+    this.size = size;
     const { camera } = this;
     camera.aspect = clientWidth / clientHeight;
     camera.updateProjectionMatrix();
@@ -259,12 +282,16 @@ export class SpaceScene {
     const stop = stopAt(visitor.progress);
     if (stop !== this.stop) this.options.onStop((this.stop = stop));
     this.stars.update(time, camera.position);
+    this.stars.quiet(stop < 0 ? null : this.words, delta);
     const { aspect } = camera;
     const { progress, leap } = visitor;
     const corridor = corridorAt(aspect);
     let orbit = orbitAt(aspect);
-    if (this.screens < 0.6) {
-      const at = leapAt(leap ?? 0, this.screens, aspect);
+    const screens = progress * TO_EARTH;
+    this.galaxy.group.visible = screens < 0.6;
+    if (screens < 0.6) {
+      this.options.sky.style.transform = `translateY(${-screens * 100}lvh)`;
+      const at = leapAt(leap ?? 0, screens, aspect);
       const size = at.size * GALAXY_IN_ORBIT;
       this.galaxy.update(delta, { ...at, size }, leap ?? 0);
       if (leap !== null)
@@ -274,7 +301,6 @@ export class SpaceScene {
           new THREE.Vector3().setScalar(at.size),
         );
     }
-    this.galaxy.group.visible = this.screens < 0.6;
     this.drawEarth(time);
     this.drawAstronaut(time);
     this.sun.update(this.scene, leap ? 4 : progress, corridor, orbit);

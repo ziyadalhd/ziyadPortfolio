@@ -74,6 +74,14 @@ html[lang="ar"]:root:has(.space) {
   /* The flight: one and a half empty screens before the Earth is reached. */
   margin-bottom: 150lvh;
 }
+/* Words stay in place while the visitor travels; the scene moves the first ones
+   along with the galaxy. */
+.space-sky {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100lvh;
+  transition: opacity 400ms;
+}
 /* Centred in the dark between the top of the screen and the Earth. */
 .space-name {
   position: absolute;
@@ -84,15 +92,6 @@ html[lang="ar"]:root:has(.space) {
   margin-inline: auto;
   text-align: center;
   pointer-events: none;
-}
-/* No stars behind words: near Arabic letters they read as extra dots. */
-.space-name::before,
-.words::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -24px -60px;
-  background: radial-gradient(closest-side, #000 72%, transparent);
 }
 .space-name h1 {
   margin: 0;
@@ -189,20 +188,22 @@ html[lang="en"] .space-name h1 {
 }
 /* On the right in both languages: the Earth and the station are on the left. */
 .words {
-  position: absolute;
-  top: 50%;
+  position: fixed;
+  top: 50svh;
   right: 7vw;
   width: 27vw;
+  transform: translateY(-50%);
   opacity: 0;
-  transform: translateY(calc(-50% + 18px));
-  transition:
-    opacity 500ms ease-out,
-    transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+  transition: opacity 450ms ease-out;
 }
 [data-here="true"] .words,
 .space[data-flat="true"] .words {
   opacity: 1;
-  transform: translateY(-50%);
+  pointer-events: auto;
+}
+.space[data-flat="true"] :is(.words, .space-sky) {
+  position: absolute;
 }
 .words h2 {
   margin: 0 0 22px;
@@ -245,7 +246,7 @@ html[lang="en"] .space-name h1 {
   }
 }
 .outside-words {
-  top: 20%;
+  top: 20svh;
 }
 .outside-words h2 {
   margin-bottom: 8px;
@@ -399,13 +400,8 @@ html[lang="ar"] .screen {
   position: relative;
   height: 100lvh;
 }
-/* The journey ends here: the title stays, instead of sliding over planets. */
 .orbit-words {
-  position: fixed;
-  top: 9%;
-  pointer-events: none;
-}
-[data-here="true"] .orbit-words {
+  top: 9svh;
   transform: none;
 }
 .orbit-words h2 {
@@ -594,12 +590,12 @@ html:has(.story[open]) {
 
 /* The first screen's words step aside for the dive into the galaxy, and wait
    for the picture on the way back. */
-.space-start > * {
-  transition: opacity 400ms;
-}
-.space[data-leaping="true"] .space-start > *,
-.space[data-flat="false"] .space-start[data-here="false"] > * {
+.space[data-leaping="true"] .space-sky,
+.space[data-flat="false"] .space-start[data-here="false"] .space-sky {
   opacity: 0;
+}
+.space[data-leaping="true"] .space-sky *,
+.space[data-flat="false"] .space-start[data-here="false"] .space-sky * {
   pointer-events: none;
 }
 
@@ -701,19 +697,15 @@ html:has(.closeup[open]) {
     right: 24px;
     left: 24px;
     width: auto;
-    transform: translateY(18px);
+    transform: none;
     text-align: center;
   }
   .launch-words {
-    top: auto;
-    bottom: 2%;
+    top: 98svh;
+    transform: translateY(-100%);
   }
   .outside-words {
     top: 100px;
-  }
-  [data-here="true"] .words,
-  .space[data-flat="true"] .words {
-    transform: none;
   }
   .launch-words h2 {
     margin-bottom: 10px;
