@@ -3,6 +3,11 @@ html:root:has(.space) {
   --bg: #000;
   --ink: #fff;
   --accent: #ffb35a;
+  --muted: #a7aebb;
+  --surface: #131820;
+  --paper: #0a0d12;
+  --hair: #262d38;
+  --rule: #4a5362;
   background: #000;
   color-scheme: dark;
   scroll-behavior: smooth;
@@ -399,6 +404,8 @@ html[lang="ar"] .screen {
 .orbit {
   position: relative;
   height: 100lvh;
+  /* Back until all of it is small. */
+  margin-bottom: 150lvh;
 }
 .orbit-words {
   top: 9svh;
@@ -482,6 +489,87 @@ html[lang="ar"] .screen {
 }
 .planet:is(:hover, :focus-visible) .planet-explore {
   opacity: 1;
+}
+
+/* The end: everything small and far, and the ways to answer in the middle. */
+.signal {
+  position: relative;
+  height: 100lvh;
+}
+.signal-words {
+  top: 52svh;
+  inset-inline: 20px;
+  width: fit-content;
+  margin-inline: auto;
+  text-align: center;
+}
+.signal-words h2 {
+  margin-bottom: 4px;
+}
+.signal-words ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.signal-words .pill {
+  margin: 0;
+}
+.signal-words .twin-launcher {
+  margin-top: 18px;
+  padding: 10px 18px;
+  border: 0;
+  color: #a7aebb;
+  font: inherit;
+  font-size: clamp(15px, 1.15vw, 19px);
+  transition: color 160ms;
+}
+.signal-words .twin-launcher:hover {
+  background: none;
+  color: #fff;
+}
+/* No blur: space keeps moving behind, and a phone would blur every frame. */
+html:has(.space) .twin-dialog::backdrop {
+  background: rgb(0 0 0 / 66%);
+  backdrop-filter: none;
+}
+.places a {
+  position: fixed;
+  left: var(--wide-x);
+  top: var(--wide-y);
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  width: 17lvh;
+  height: 15lvh;
+  transform: translate(-50%, -50%);
+  color: #a7aebb;
+  font-size: clamp(14px, 1.05vw, 17px);
+  line-height: 1.6;
+  text-decoration: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 450ms ease-out,
+    color 160ms;
+}
+.signal[data-here="true"] .places a {
+  opacity: 1;
+  pointer-events: auto;
+}
+.places a:hover {
+  color: #fff;
+}
+.places [data-thing="earth"] {
+  width: 34lvh;
+  height: 36lvh;
+}
+.places [data-thing="galaxy"] {
+  height: 24lvh;
 }
 
 /* The planet on one side, its story on the other: see `openView`. */
@@ -650,7 +738,10 @@ html:has(.closeup[open]) {
   overflow: hidden;
 }
 
-/* Without WebGL the screens are a plain list. */
+/* Without WebGL the screens are a plain list, and there is nothing far away. */
+.space[data-flat="true"] .places {
+  display: none;
+}
 .space[data-flat="true"] .screens {
   position: static;
   height: auto;
@@ -741,6 +832,28 @@ html:has(.closeup[open]) {
   .planet-explore {
     display: none;
   }
+  .signal-words {
+    top: 51svh;
+    transform: translateY(-50%);
+  }
+  .signal-words ul {
+    gap: 12px;
+    max-width: 300px;
+    margin: 20px auto 0;
+  }
+  .places a {
+    left: var(--tall-x);
+    top: var(--tall-y);
+    width: 13lvh;
+    height: 12lvh;
+  }
+  .places [data-thing="earth"] {
+    width: 18lvh;
+    height: 25lvh;
+  }
+  .places [data-thing="galaxy"] {
+    height: 16lvh;
+  }
   /* The planet stays above while its story scrolls beneath. */
   .story {
     top: 26lvh;
@@ -779,6 +892,22 @@ html:has(.closeup[open]) {
     height: 340px;
   }
 }
+/* A short phone: closer lines, so the words fit between the small worlds. */
+@media (max-aspect-ratio: 4 / 5) and (max-height: 700px) {
+  .signal-words ul {
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .signal-words .pill {
+    padding-block: 8px;
+  }
+  .signal-words .twin-launcher {
+    margin-top: 4px;
+  }
+  .places [data-thing="galaxy"] {
+    height: 14lvh;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   html:root:has(.space) {
     scroll-behavior: auto;
@@ -786,7 +915,8 @@ html:has(.closeup[open]) {
   .space-stage,
   .words,
   .screen,
-  .planet {
+  .planet,
+  .places a {
     transition: none;
   }
   .closeup[open],

@@ -61,7 +61,10 @@ for (const [locale, place, university] of [
     const words = page.locator(".launch-words");
     await expect(words).toHaveCSS("opacity", "0");
 
-    await page.getByRole("link", { name: place }).click();
+    await page
+      .locator(".space-start")
+      .getByRole("link", { name: place })
+      .click();
     await expect(words).toHaveCSS("opacity", "1", { timeout: 8000 });
     await expect(page.getByRole("heading", { name: place })).toBeInViewport();
     await expect(words).toContainText(university);
@@ -180,6 +183,60 @@ for (const [locale, orbit, project, problem, back] of [
     await expect(story).toBeHidden();
     await expect(planet).toBeFocused();
 
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    expect(problems).toEqual([]);
+  });
+}
+
+for (const [locale, title, launch, twin] of [
+  ["ar", "أرسل إشارة", "نقطة الانطلاق", "اسأل توأمي الرقمي"],
+  ["en", "Send a Signal", "Launch Site", "Ask My Digital Twin"],
+]) {
+  test(`${locale}: the journey ends with ways to answer it`, async ({
+    page,
+  }) => {
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await open(page, locale);
+    await page.evaluate(() => {
+      const top = document.querySelector<HTMLElement>("#signal")!.offsetTop;
+      scrollTo({ top, behavior: "instant" });
+    });
+    const words = page.locator(".signal-words");
+    await expect(words).toHaveCSS("opacity", "1", { timeout: 20_000 });
+    await expect(words.getByRole("heading")).toHaveText(title);
+    const links = words.getByRole("link");
+    await expect(links).toHaveCount(4);
+    // Nothing leaves the screen, and no name lies on the words.
+    const places = page.locator(".places a");
+    for (const item of [...(await links.all()), ...(await places.all())])
+      await expect(item).toBeInViewport({ ratio: 1 });
+    const boxes = (list: string) =>
+      page
+        .locator(list)
+        .evaluateAll((items) =>
+          items.map((item) => item.getBoundingClientRect().toJSON()),
+        );
+    const lines = await boxes(".signal-words :is(h2, p, li, button)");
+    for (const name of await boxes(".places span"))
+      for (const line of lines) {
+        const across = name.right > line.left && name.left < line.right;
+        const down = name.bottom > line.top && name.top < line.bottom;
+        expect(across && down).toBe(false);
+      }
+
+    await words.getByRole("button", { name: twin }).click();
+    const chat = page.locator("#twin-dialog");
+    await expect(chat.locator("textarea")).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(chat).toBeHidden();
+
+    // The small Earth is the way back to it.
+    await places.filter({ hasText: launch }).click();
+    await expect(page.locator(".launch-words")).toHaveCSS("opacity", "1", {
+      timeout: 20_000,
+    });
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     expect(problems).toEqual([]);
   });

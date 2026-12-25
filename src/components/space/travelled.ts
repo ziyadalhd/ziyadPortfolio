@@ -6,11 +6,12 @@ type Page = {
   /** Where the walk along the corridor ends. */
   window: number;
   orbit: number;
+  signal: number;
 };
 
 /** Turn a scroll position into a place on the journey: 1.5 is between stops. */
 export function travelled(scroll: number, page: Page) {
-  const { launch, station, corridor, window, orbit } = page;
+  const { launch, station, corridor, window, orbit, signal } = page;
   const way = [
     [0, 0],
     [launch, 1],
@@ -18,24 +19,26 @@ export function travelled(scroll: number, page: Page) {
     [corridor, 3],
     [window, 3],
     [orbit, 4],
+    [signal, 5],
   ];
   const next = way.findIndex(([top]) => scroll < top);
   const share = (from: number, to: number) =>
     Math.min(1, Math.max(0, (scroll - from) / (to - from)));
   const walk = share(corridor, window);
-  if (next < 0) return { progress: 4, walk };
+  if (next < 0) return { progress: 5, walk };
   const [from, a] = way[Math.max(0, next - 1)];
   const [to, b] = way[next];
   return { progress: a + (b - a) * share(from, to), walk };
 }
 
 /** The places worth resting at, in pixels. */
-export function restsOf({ launch, station, corridor, window, orbit }: Page) {
+export function restsOf(page: Page) {
+  const { launch, station, corridor, window, orbit, signal } = page;
   return (tall: boolean) => {
     // On a phone the corridor is a walk from screen to screen.
     const walk = tall ? [0, 0.25, 0.5, 0.75, 1] : [0, 1];
     const inside = walk.map((part) => corridor + part * (window - corridor));
-    return [0, launch, station, ...inside, orbit];
+    return [0, launch, station, ...inside, orbit, signal];
   };
 }
 

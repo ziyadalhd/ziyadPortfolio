@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { corridorAt, HATCH, stationAt } from "./boarding";
+import { farStation } from "./signal";
 
 /**
  * The hatch, drawn twice: first to mark the pixels where it is in sight, then
@@ -57,6 +58,7 @@ export class Station {
   readonly hull = new THREE.Group();
   readonly corridor = new THREE.Group();
   private readonly walls: THREE.MeshBasicMaterial;
+  private readonly hatch = opening();
 
   constructor(hull: GLTF, corridor: GLTF, light: THREE.Texture) {
     for (const { material } of meshes(hull)) {
@@ -64,7 +66,7 @@ export class Station {
       paint.vertexColors = true;
       paint.side = THREE.DoubleSide;
     }
-    this.hull.add(hull.scene, ...opening());
+    this.hull.add(hull.scene, ...this.hatch);
     // The light is baked into the picture, already toned.
     this.walls = new THREE.MeshBasicMaterial({
       map: light,
@@ -81,10 +83,18 @@ export class Station {
   }
 
   update(progress: number, aspect: number, inside: boolean) {
-    this.hull.visible = progress > 1 && progress <= 3 && !inside;
+    // At the end it is seen once more, whole and closed.
+    const far = progress > 4;
+    this.hull.visible = far || (progress > 1 && progress <= 3 && !inside);
+    for (const disc of this.hatch) disc.visible = !far;
     this.corridor.visible = progress > 2 && (inside || progress <= 3);
     this.walls.stencilWrite = !inside;
-    place(this.hull, stationAt(Math.min(progress, 2), aspect));
+    place(
+      this.hull,
+      far
+        ? farStation(progress, aspect)
+        : stationAt(Math.min(progress, 2), aspect),
+    );
     place(this.corridor, corridorAt(aspect));
   }
 }

@@ -8,6 +8,7 @@ const page = {
   corridor: 700,
   window: 900,
   orbit: 1300,
+  signal: 1700,
 };
 
 describe("travelled", () => {
@@ -23,7 +24,9 @@ describe("travelled", () => {
     [900, 3, 1],
     [1100, 3.5, 1],
     [1300, 4, 1],
-    [1400, 4, 1],
+    [1500, 4.5, 1],
+    [1700, 5, 1],
+    [1800, 5, 1],
   ])("puts %f at stop %f, %f along the corridor", (scroll, progress, walk) => {
     expect(travelled(scroll, page)).toEqual({ progress, walk });
   });
@@ -40,6 +43,8 @@ describe("stopAt", () => {
     [2.65, 3],
     [3.4, -1],
     [4, 4],
+    [4.5, -1],
+    [4.9, 5],
   ])("shows at %f the words of stop %i", (progress, stop) => {
     expect(stopAt(progress)).toBe(stop);
   });

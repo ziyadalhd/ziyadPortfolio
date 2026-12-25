@@ -3,7 +3,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
 import { galleryProjects } from "@/data/portfolio";
 
-import { isTall } from "../layout";
+import { FAR, GALAXY, isTall } from "../layout";
 import { stopAt } from "../travelled";
 import { Assets } from "./assets";
 import { Astronaut } from "./astronaut";
@@ -19,6 +19,7 @@ import { exploringAt, orbitAt, overview } from "./orbits";
 import { placePlanets } from "./planetButtons";
 import { ProjectOrbit } from "./projectOrbit";
 import { placeScreens } from "./screens";
+import { farEarth, signallingAt, viewFrame } from "./signal";
 import { Stars } from "./stars";
 import { Station } from "./station";
 import { Traveller } from "./traveller";
@@ -52,7 +53,7 @@ function show(buttons: HTMLElement[], on: boolean) {
 export class SpaceScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.1, 500);
+  private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.1, 700);
   private readonly timer = new THREE.Timer();
   private readonly stars: Stars;
   private readonly galaxy: Galaxy;
@@ -184,7 +185,7 @@ export class SpaceScene {
     this.orbit = orbit;
     this.scene.add(orbit.group);
     this.fresh.push(orbit.group);
-    this.visitor.furthest = 4;
+    this.visitor.furthest = 5;
     this.refresh();
   }
 
@@ -286,28 +287,47 @@ export class SpaceScene {
     const { aspect } = camera;
     const { progress, leap } = visitor;
     const corridor = corridorAt(aspect);
-    let orbit = orbitAt(aspect);
-    const screens = progress * TO_EARTH;
-    this.galaxy.group.visible = screens < 0.6;
-    if (screens < 0.6) {
-      this.options.sky.style.transform = `translateY(${-screens * 100}lvh)`;
-      const at = leapAt(leap ?? 0, screens, aspect);
-      const size = at.size * GALAXY_IN_ORBIT;
-      this.galaxy.update(delta, { ...at, size }, leap ?? 0);
-      if (leap !== null)
-        orbit = new THREE.Matrix4().compose(
-          at.position,
-          at.turn,
-          new THREE.Vector3().setScalar(at.size),
-        );
-    }
+    const orbit = orbitAt(aspect);
+    const view = viewFrame(Math.max(progress, 4), aspect);
+    this.sun.update(this.scene, leap ? 4 : progress, corridor, orbit, view);
+    this.drawGalaxy(delta, orbit);
     this.drawEarth(time);
     this.drawAstronaut(time);
-    this.sun.update(this.scene, leap ? 4 : progress, corridor, orbit);
     this.drawStation(inside, corridor);
     this.drawOrbit(time, delta, orbit);
     if (this.fresh.length) this.warm();
     this.renderer.render(this.scene, camera);
+  }
+
+  /**
+   * The far galaxy and the project orbit are one: `orbit` becomes its frame
+   * while one turns into the other, in a leap or at the end of the journey.
+   */
+  private drawGalaxy(delta: number, orbit: THREE.Matrix4) {
+    const { aspect } = this.camera;
+    const { progress, leap, dive } = this.visitor;
+    const screens = progress * TO_EARTH;
+    const shape = isTall(aspect) ? "tall" : "wide";
+    const { group } = this.galaxy;
+    group.visible = screens < 0.6 || progress > 4;
+    if (!group.visible) return;
+    if (screens < 0.6)
+      this.options.sky.style.transform = `translateY(${-screens * 100}lvh)`;
+    const home = GALAXY[shape];
+    const corner =
+      progress > 4 ? FAR[shape].galaxy : { ...home, y: home.y - screens };
+    const at = leapAt(dive ?? 0, corner, aspect);
+    const view =
+      progress > 4 ? viewFrame(progress, aspect) : new THREE.Matrix4();
+    const frame = new THREE.Matrix4()
+      .compose(at.position, at.turn, new THREE.Vector3().setScalar(at.size))
+      .premultiply(view);
+    if (leap !== null || progress > 4) orbit.copy(frame);
+    const position = new THREE.Vector3();
+    const turn = new THREE.Quaternion();
+    frame.decompose(position, turn, new THREE.Vector3());
+    const size = at.size * GALAXY_IN_ORBIT;
+    this.galaxy.update(delta, { position, turn, size }, dive ?? 0);
   }
 
   /** The leap ends on the very view that waits at the orbit. */
@@ -349,11 +369,13 @@ export class SpaceScene {
     const { aspect } = this.camera;
     const { progress } = this.visitor;
     const earth = this.earth!;
-    earth.group.visible = progress < 4;
+    earth.group.visible = progress !== 4;
     const view =
-      progress > 2
-        ? earthBoarding(progress, aspect)
-        : { ...earthAt(progress, aspect), frame: undefined };
+      progress > 4
+        ? farEarth(progress, aspect)
+        : progress > 2
+          ? earthBoarding(progress, aspect)
+          : { ...earthAt(progress, aspect), frame: undefined };
     earth.sun.copy(view.sun);
     earth.group.position.copy(view.position);
     // During a leap it sinks away as the visitor looks up to the galaxy.
@@ -374,8 +396,13 @@ export class SpaceScene {
   private drawAstronaut(time: number) {
     const { aspect, position, quaternion } = this.camera;
     const { flight, arrival } = this.visitor;
-    const where =
-      flight > 3 ? exploringAt : flight > 2 ? boardingAt : astronautAt;
+    const where = [
+      astronautAt,
+      astronautAt,
+      boardingAt,
+      exploringAt,
+      signallingAt,
+    ][Math.max(0, Math.ceil(flight) - 1)];
     const now = where(flight, aspect);
     // After a leap the astronaut flies in past the visitor.
     if (now && arrival)
@@ -407,10 +434,10 @@ export class SpaceScene {
   private drawOrbit(time: number, delta: number, frame: THREE.Matrix4) {
     const { orbit, camera } = this;
     if (!orbit) return;
-    const { progress, chosen, close, turned, leap } = this.visitor;
+    const { progress, chosen, close, turned, dive } = this.visitor;
     const { planets, canvas } = this.options;
-    orbit.group.visible = progress > 3 || leap !== null;
-    show(planets, progress > 3.97);
+    orbit.group.visible = progress > 3 || dive !== null;
+    show(planets, progress > 3.97 && progress < 4.06);
     if (!orbit.group.visible) return;
     orbit.update(
       { time, delta, aspect: camera.aspect },
@@ -418,16 +445,17 @@ export class SpaceScene {
       turned,
       {
         chosen,
-        near: progress < 4 ? 0 : smoothstep(close, 0, 1),
+        near: progress === 4 ? smoothstep(close, 0, 1) : 0,
         light:
-          leap === null
+          dive === null
             ? smoothstep(progress, 3.2, 3.75)
-            : smoothstep(leap, 0.1, 0.6),
-        born: smoothstep(leap ?? 1, 0.12, 0.8),
+            : smoothstep(dive, 0.1, 0.6),
+        born: smoothstep(dive ?? 1, 0.12, 0.8),
       },
       camera.quaternion,
     );
-    if (progress > 3.9) placePlanets(planets, orbit, camera, canvas);
+    if (progress > 3.9 && progress < 4.2)
+      placePlanets(planets, orbit, camera, canvas);
   }
 
   private readonly tick = (stamp?: number) => {

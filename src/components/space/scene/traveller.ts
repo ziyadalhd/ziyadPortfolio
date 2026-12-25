@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { Spring } from "../spring";
 import { blend, closeTo, CORRIDOR_SIZE, viewAt, walkTo } from "./boarding";
 import { amongPlanets, leavingAt } from "./orbits";
+import { signalView } from "./signal";
 
 const { clamp, damp, lerp, smoothstep } = THREE.MathUtils;
 /** Seconds from the first screen into the far galaxy. */
@@ -18,7 +19,7 @@ const steady = (progress: number) =>
 
 /** Where the visitor is on the journey, and what they see from there. */
 export class Traveller {
-  /** 0 first screen, 1 Earth, 2 station, 3 inside it, 4 project orbit. */
+  /** 0 first screen, 1 Earth, 2 station, 3 inside it, 4 project orbit, 5 the end. */
   goal = 0;
   private readonly way = new Spring(8, 1.1);
   /** The furthest stop that has loaded. */
@@ -54,6 +55,11 @@ export class Traveller {
     return this.approach.value;
   }
 
+  /** How much of the orbit the far galaxy has become; null between the two. */
+  get dive() {
+    return this.leap ?? (this.progress > 4 ? 5 - this.progress : null);
+  }
+
   /** Move towards the goals: smoothly, or at once when nothing may move. */
   follow(delta: number) {
     const { pointer, sway } = this;
@@ -71,7 +77,7 @@ export class Traveller {
     this.turned += (delta * this.pace * Math.PI * 2) / YEAR;
     if (this.leap !== null) {
       // The dive waits half way if the planets are still loading.
-      const end = this.furthest === 4 ? 1 : Math.max(this.leap, 0.4);
+      const end = this.furthest >= 4 ? 1 : Math.max(this.leap, 0.4);
       this.leap = Math.min(end, this.leap + delta / LEAP);
     }
     if (!delta) return;
@@ -94,7 +100,9 @@ export class Traveller {
 
   private view(planet: string, aspect: number) {
     const { progress } = this;
-    if (progress >= 4) {
+    if (progress > 4)
+      return { ...signalView(progress, aspect), view: 35, inside: false };
+    if (progress === 4) {
       const pose = amongPlanets(planet, this.close, this.turned, aspect);
       return { ...pose, view: 35, inside: false };
     }

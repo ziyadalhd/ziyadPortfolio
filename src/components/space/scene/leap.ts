@@ -1,6 +1,5 @@
 import * as THREE from "three";
 
-import { GALAXY, isTall } from "../layout";
 import { GALAXY_RADIUS, GALAXY_TILT } from "./galaxy";
 import { spot } from "./journey";
 import { ORBIT_RADIUS, overview } from "./orbits";
@@ -14,14 +13,17 @@ export const GALAXY_IN_ORBIT = ORBIT_RADIUS / GALAXY_RADIUS;
  * The far galaxy is the project orbit, seen from the first screen. This is the
  * orbit's frame while the galaxy grows from its corner (0) into the view (1).
  */
-export function leapAt(leap: number, screens: number, aspect: number) {
+export function leapAt(
+  leap: number,
+  { x, y, size }: { x: number; y: number; size: number },
+  aspect: number,
+) {
   const t = smoothstep(leap, 0, 1);
-  const { x, y, size } = GALAXY[isTall(aspect) ? "tall" : "wide"];
   const { eye, turn } = overview(aspect);
   const back = turn.clone().invert();
   const start = size / GALAXY_IN_ORBIT;
   return {
-    position: spot(x, y - screens, 30, aspect).lerp(
+    position: spot(x, y, 30, aspect).lerp(
       eye.clone().negate().applyQuaternion(back),
       t,
     ),

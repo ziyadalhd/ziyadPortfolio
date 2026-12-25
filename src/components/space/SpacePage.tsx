@@ -16,6 +16,7 @@ import type { Dictionary } from "@/i18n/types";
 import { GALAXY, isTall } from "./layout";
 import type { SpaceScene } from "./scene/SpaceScene";
 import { ProjectOrbit } from "./ProjectOrbit";
+import { SendSignal } from "./SendSignal";
 import { settle } from "./settle";
 import { restsOf, stopAt, travelled } from "./travelled";
 import { StarWord } from "./StarWord";
@@ -70,6 +71,7 @@ export function SpacePage({ locale, dict }: Props) {
   const outside = useRef<HTMLElement>(null);
   const inside = useRef<HTMLElement>(null);
   const orbit = useRef<HTMLElement>(null);
+  const signal = useRef<HTMLElement>(null);
   const screens = useRef<HTMLButtonElement[]>([]);
   const planets = useRef<HTMLButtonElement[]>([]);
   const travel = useRef<() => void>(undefined);
@@ -88,6 +90,7 @@ export function SpacePage({ locale, dict }: Props) {
         corridor: offsetTop,
         window: offsetTop + offsetHeight - canvas.current!.clientHeight,
         orbit: orbit.current!.offsetTop,
+        signal: signal.current!.offsetTop,
       };
     };
     const scroll = () => {
@@ -286,6 +289,7 @@ export function SpacePage({ locale, dict }: Props) {
         onChoose={(index) => scene.current?.choose(index)}
         onTurn={(amount) => scene.current?.turn(amount)}
       />
+      <SendSignal ref={signal} dict={dict} here={stop === 5} onFocus={bring} />
     </main>
   );
 }
