@@ -22,6 +22,7 @@ import { settle } from "./settle";
 import { restsOf, stopAt, travelled } from "./travelled";
 import { StarWord } from "./StarWord";
 import { StationInside } from "./StationInside";
+import { Title } from "./Title";
 
 import "./space.css";
 
@@ -238,7 +239,7 @@ export function SpacePage({ locale, dict }: Props) {
           <div className="hold">
             <div ref={sky} className="space-sky">
               <div className="space-name">
-                <h1>{dict.spec.hero.name}</h1>
+                <Title as="h1">{dict.spec.hero.name}</Title>
                 <p>{space.line}</p>
               </div>
               <a
@@ -264,7 +265,7 @@ export function SpacePage({ locale, dict }: Props) {
           <div ref={launch} id="launch-site" className="stretch" />
           <div className="hold">
             <div className="words launch-words">
-              <h2>{space.launch}</h2>
+              <Title as="h2">{space.launch}</Title>
               <p className="launch-university">
                 {education.university[locale]}
               </p>
@@ -281,7 +282,7 @@ export function SpacePage({ locale, dict }: Props) {
           <div ref={outside} id="station" className="stretch" />
           <div className="hold">
             <div className="words outside-words">
-              <h2>{space.station}</h2>
+              <Title as="h2">{space.station}</Title>
               <p>{space.stationLine}</p>
               <a className="pill" href="#station-inside">
                 {space.board}

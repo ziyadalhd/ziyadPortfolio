@@ -46,7 +46,7 @@ for (const [locale, name, orbit] of [
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await open(page, locale);
     await expect(page.locator(".site-header, .site-footer")).toHaveCount(0);
-    await expect(page.locator("h1")).toHaveText(name);
+    await expect(page.locator("h1")).toHaveAccessibleName(name);
     await expect(page.locator("h1")).toBeInViewport();
 
     // The keyboard reaches the galaxy, and its stars write the word.
@@ -218,7 +218,7 @@ for (const [locale, title, launch, twin] of [
     await jump(page, "#signal");
     const words = page.locator(".signal-words");
     await expect(words).toHaveCSS("opacity", "1", { timeout: 20_000 });
-    await expect(words.getByRole("heading")).toHaveText(title);
+    await expect(words.getByRole("heading")).toHaveAccessibleName(title);
     const links = words.getByRole("link");
     await expect(links).toHaveCount(4);
     // Nothing leaves the screen, and no name lies on the words.
