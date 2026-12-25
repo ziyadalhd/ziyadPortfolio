@@ -12,18 +12,20 @@ import type { Locale } from "@/i18n/config";
 // Derived from the same data the page renders, so the twin can never
 // contradict the clause a visitor is looking at while it answers.
 const statusFacts: Record<Project["status"], string> = {
-  activeDevelopment: "in development, not launched yet",
-  liveEvent: "finished, used at a real event",
-  graduation: "graduation project",
-  prototype: "prototype, not launched",
-  completed: "completed",
+  activeDevelopment: "is still in development and has not launched",
+  liveEvent: "is finished, and guests used it at one real wedding",
+  graduation:
+    "is finished. It is my graduation project, not a launched product",
+  prototype: "is a prototype and has not launched",
+  completed: "is finished",
 };
 
 const projectFacts = projects
   .map((project) =>
     [
-      `- ${project.title.en} (${project.period.en}, ${project.kind.en})`,
-      `  Status: ${statusFacts[project.status]}`,
+      `- ${project.title.en}, in Arabic ${project.name.ar} (${project.period.en}, ${project.kind.en})`,
+      // Named again, because a model once gave one project another's status.
+      `  Status: ${project.name.en} ${statusFacts[project.status]}.`,
       `  Summary: ${project.summary.en}`,
       `  Problem: ${project.caseStudy.problem.en}`,
       `  My role: ${project.caseStudy.role.en}`,

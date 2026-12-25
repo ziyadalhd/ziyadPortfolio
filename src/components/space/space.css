@@ -37,6 +37,23 @@ html[lang="ar"]:root:has(.space) {
   opacity: 1;
 }
 
+/* What the visitor scrolls: each section is an empty stretch of the way, and
+   its words are held in place over the picture. */
+.journey {
+  position: relative;
+}
+.hold {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100svh;
+  pointer-events: none;
+}
+.stretch {
+  min-height: 480px;
+  /* The flight: one and a half empty screens before the next stop. */
+  margin-bottom: 150lvh;
+}
+
 .space-bar {
   position: fixed;
   z-index: 2;
@@ -72,17 +89,17 @@ html[lang="ar"]:root:has(.space) {
   border-radius: 12px;
 }
 
-.space-start {
-  position: relative;
+/* Safari also rings what a touch has focused. The ring is for the keyboard. */
+html[data-input-mode="pointer"]:has(.space) :focus-visible {
+  outline: 0;
+}
+.space-start .stretch {
   height: 100lvh;
-  min-height: 480px;
-  /* The flight: one and a half empty screens before the Earth is reached. */
-  margin-bottom: 150lvh;
 }
 /* Words stay in place while the visitor travels; the scene moves the first ones
    along with the galaxy. */
 .space-sky {
-  position: fixed;
+  position: absolute;
   inset: 0 0 auto;
   height: 100lvh;
   transition: opacity 400ms;
@@ -118,6 +135,9 @@ html[lang="en"] .space-name h1 {
   letter-spacing: -0.03em;
 }
 
+.space-sky a {
+  pointer-events: auto;
+}
 .galaxy {
   position: absolute;
   z-index: 1;
@@ -184,16 +204,12 @@ html[lang="en"] .space-name h1 {
   margin: 22px -10px 0;
 }
 
-.launch,
-.outside {
-  position: relative;
+:is(.launch, .outside) .stretch {
   height: 100svh;
-  min-height: 480px;
-  margin-bottom: 150lvh;
 }
 /* On the right in both languages: the Earth and the station are on the left. */
 .words {
-  position: fixed;
+  position: absolute;
   top: 50svh;
   right: 7vw;
   width: 27vw;
@@ -202,13 +218,9 @@ html[lang="en"] .space-name h1 {
   pointer-events: none;
   transition: opacity 450ms ease-out;
 }
-[data-here="true"] .words,
-.space[data-flat="true"] .words {
+[data-here="true"] .words {
   opacity: 1;
   pointer-events: auto;
-}
-.space[data-flat="true"] :is(.words, .space-sky) {
-  position: absolute;
 }
 .words h2 {
   margin: 0 0 22px;
@@ -282,14 +294,11 @@ html[lang="en"] .space-name h1 {
 }
 
 /* Inside the station: the page stands still while the corridor moves. */
-.inside {
-  position: relative;
+.inside .stretch {
   height: 130lvh;
-  /* Out of the round window, towards the planets. */
-  margin-bottom: 150lvh;
 }
 .screens {
-  position: fixed;
+  position: absolute;
   inset: 0 0 auto;
   height: 100lvh;
   overflow: clip;
@@ -371,7 +380,7 @@ html[lang="ar"] .screen {
   transition-duration: 200ms;
 }
 .choose {
-  position: fixed;
+  position: absolute;
   bottom: max(26px, env(safe-area-inset-bottom));
   left: 50%;
   margin: 0;
@@ -387,7 +396,7 @@ html[lang="ar"] .screen {
   transition: opacity 400ms;
   pointer-events: none;
 }
-[data-here="true"]:not([data-chosen="true"]) > .choose {
+[data-here="true"]:not([data-chosen="true"]) .choose {
   opacity: 1;
 }
 .choose p {
@@ -401,11 +410,11 @@ html[lang="ar"] .screen {
 }
 
 /* Among the planets. */
-.orbit {
-  position: relative;
+:is(.orbit, .signal) .stretch {
   height: 100lvh;
-  /* Back until all of it is small. */
-  margin-bottom: 150lvh;
+}
+.signal .stretch {
+  margin-bottom: 0;
 }
 .orbit-words {
   top: 9svh;
@@ -419,7 +428,7 @@ html[lang="ar"] .screen {
   pointer-events: none;
 }
 .planets {
-  position: fixed;
+  position: absolute;
   inset: 0 0 auto;
   height: 100lvh;
   overflow: clip;
@@ -492,10 +501,6 @@ html[lang="ar"] .screen {
 }
 
 /* The end: everything small and far, and the ways to answer in the middle. */
-.signal {
-  position: relative;
-  height: 100lvh;
-}
 .signal-words {
   top: 52svh;
   inset-inline: 20px;
@@ -537,7 +542,7 @@ html:has(.space) .twin-dialog::backdrop {
   backdrop-filter: none;
 }
 .places a {
-  position: fixed;
+  position: absolute;
   left: var(--wide-x);
   top: var(--wide-y);
   display: grid;
@@ -672,7 +677,8 @@ html:has(.space) .twin-dialog::backdrop {
   border: 1px solid #3b4452;
   border-radius: 16px;
 }
-html:has(.story[open]) {
+html:has(.story[open]),
+.journey:has(.story[open]) {
   overflow: hidden;
 }
 
@@ -696,7 +702,9 @@ html:has(.story[open]) {
   max-width: none;
   max-height: calc(var(--width) * 0.6);
   margin: auto;
-  padding: 4px;
+  /* Room for the ring around the button, and no more: a phone has none. */
+  padding: 5px 10px;
+  scroll-padding: 6px;
   overflow: auto;
   border: 0;
   background: transparent;
@@ -705,6 +713,9 @@ html:has(.story[open]) {
 }
 .closeup::backdrop {
   background: transparent;
+}
+.closeup .pill:focus-visible {
+  outline-offset: 2px;
 }
 .closeup[open] {
   animation: closeup 420ms 380ms ease-out backwards;
@@ -734,53 +745,66 @@ html:has(.story[open]) {
   margin-top: 18px;
   color: #dfe5ee;
 }
-html:has(.closeup[open]) {
+html:has(.closeup[open]),
+.journey:has(.closeup[open]) {
   overflow: hidden;
 }
 
-/* Without WebGL the screens are a plain list, and there is nothing far away. */
-.space[data-flat="true"] .places {
-  display: none;
-}
-.space[data-flat="true"] .screens {
-  position: static;
-  height: auto;
-  padding: 24px;
-  pointer-events: auto;
-}
-.space[data-flat="true"] .screen {
-  position: static;
-  width: 100%;
-  height: auto;
-  padding: 24px 0;
-  opacity: 1;
-  pointer-events: auto;
-}
-.space[data-flat="true"] :is(.screen b, .screen span) {
-  margin: 0;
-  font-size: 20px;
-}
-.space[data-flat="true"] :is(.closeup, .story) {
-  background: #05070c;
-}
-.space[data-flat="true"] .planets {
-  position: static;
-  height: auto;
-  padding: 24px;
-  pointer-events: auto;
-}
-.space[data-flat="true"] :is(.planet, .planet-label) {
-  position: static;
-  width: auto;
-  height: auto;
-  transform: none;
-  opacity: 1;
-  pointer-events: auto;
-}
-.space[data-flat="true"] .orbit .words {
-  position: static;
-  width: auto;
-  padding: 24px;
+/* Without WebGL the journey is a plain page, and there is nothing far away. */
+.space[data-flat="true"] {
+  :is(.stretch, .places, .choose, .planet-explore) {
+    display: none;
+  }
+  section {
+    padding: 56px 24px 0;
+  }
+  .hold,
+  .space-sky,
+  .space-name,
+  .galaxy,
+  .star-word,
+  .words,
+  .screens,
+  .screen,
+  .planets,
+  .planet,
+  .planet-label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    transform: none;
+    opacity: 1;
+    text-align: start;
+    pointer-events: auto;
+  }
+  :is(.star-word-sky, .way) {
+    display: none;
+  }
+  .space-name {
+    padding-top: 80px;
+  }
+  .words ul {
+    justify-content: start;
+  }
+  :is(.screens, .planets) {
+    direction: inherit;
+  }
+  .screen,
+  .planet {
+    background: none;
+    display: block;
+    padding: 12px 0;
+    border-radius: 0;
+  }
+  :is(.screen b, .screen span) {
+    display: block;
+    margin: 0;
+    font-size: 18px;
+  }
+  :is(.closeup, .story) {
+    background: #05070c;
+  }
 }
 
 @media (max-aspect-ratio: 4 / 5) {
@@ -806,7 +830,7 @@ html:has(.closeup[open]) {
     padding-block: 6px;
   }
   /* Room to walk from screen to screen. */
-  .inside {
+  .inside .stretch {
     height: 420lvh;
   }
   .screen[data-far="true"] {
@@ -815,7 +839,7 @@ html:has(.closeup[open]) {
   .closeup {
     --width: 700px;
     width: calc(100vw - 48px);
-    max-height: 56lvh;
+    max-height: 63lvh;
   }
   .closeup h3 {
     font-size: clamp(24px, 6.4vw, 44px);
@@ -894,6 +918,16 @@ html:has(.closeup[open]) {
 }
 /* A short phone: closer lines, so the words fit between the small worlds. */
 @media (max-aspect-ratio: 4 / 5) and (max-height: 700px) {
+  .closeup p {
+    line-height: 1.5;
+  }
+  .closeup .closeup-detail {
+    margin-top: 12px;
+  }
+  .closeup .pill {
+    margin-top: 14px;
+    padding-block: 8px;
+  }
   .signal-words ul {
     gap: 8px;
     margin-top: 10px;
@@ -908,8 +942,75 @@ html:has(.closeup[open]) {
     height: 14lvh;
   }
 }
+/* Under a finger the page stands still and only the journey scrolls: see
+   `scrollerOf`. The picture then reaches beneath Safari's toolbar. */
+@media (hover: none) and (pointer: coarse) {
+  html:has(.space),
+  html:has(.space) body {
+    height: 100%;
+  }
+  html:has(.space) body {
+    overflow: hidden;
+  }
+  .space {
+    overflow: visible;
+  }
+  .space-stage {
+    position: absolute;
+    height: calc(100lvh + 72px);
+  }
+  .space-bar {
+    position: absolute;
+  }
+  /* The picture ends softly under the clock. */
+  .journey::before {
+    content: "";
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    order: -1;
+    flex: none;
+    height: 40px;
+    margin-bottom: -40px;
+    background: linear-gradient(#000, transparent);
+    pointer-events: none;
+  }
+  /* A fixed window would bring Safari's black edge back. */
+  :is(.closeup, .story),
+  html:has(.space) .twin-dialog,
+  :is(.closeup, .story)::backdrop,
+  html:has(.space) .twin-dialog::backdrop {
+    position: absolute;
+  }
+  .journey {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    height: 100svh;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+  }
+  .journey > section {
+    display: contents;
+  }
+  /* Held from the very top to the very end, whichever stretch they belong to. */
+  .hold {
+    position: sticky;
+    top: 0;
+    order: -1;
+    flex: none;
+    margin-bottom: -100svh;
+  }
+  .stretch {
+    flex: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  html:root:has(.space) {
+  html:root:has(.space),
+  .journey {
     scroll-behavior: auto;
   }
   .space-stage,

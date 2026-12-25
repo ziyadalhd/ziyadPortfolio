@@ -6,7 +6,7 @@ import type { Dictionary } from "@/i18n/types";
 import { FAR } from "./layout";
 
 type Props = {
-  ref: RefObject<HTMLElement | null>;
+  ref: RefObject<HTMLDivElement | null>;
   dict: Dictionary;
   here: boolean;
   onFocus: (event: FocusEvent<HTMLElement>) => void;
@@ -36,40 +36,42 @@ export function SendSignal({ ref, dict, here, onFocus }: Props) {
     { name: space.resume, href: personalInfo.resume },
   ];
   return (
-    <section
-      ref={ref}
-      id="signal"
-      className="signal"
-      data-here={here}
-      onFocus={onFocus}
-    >
-      <div className="words signal-words">
-        <h2>{space.signal}</h2>
-        <p>{space.signalLine}</p>
-        <ul>
-          {contacts.map(({ name, href }) => (
-            <li key={href}>
-              <a
-                className="pill"
-                href={href}
-                target={href.startsWith("mailto:") ? undefined : "_blank"}
-                rel="noopener noreferrer"
-              >
-                {name}
-              </a>
-            </li>
+    <section className="signal" data-here={here} onFocus={onFocus}>
+      <div ref={ref} id="signal" className="stretch" />
+      <div className="hold">
+        <div className="words signal-words">
+          <h2>{space.signal}</h2>
+          <p>{space.signalLine}</p>
+          <ul>
+            {contacts.map(({ name, href }) => (
+              <li key={href}>
+                <a
+                  className="pill"
+                  href={href}
+                  target={href.startsWith("mailto:") ? undefined : "_blank"}
+                  rel="noopener noreferrer"
+                >
+                  {name}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <TwinTrigger label={space.twin} />
+        </div>
+        {/* Everything the visitor passed is a way back to it. */}
+        <nav className="places" aria-label={space.places}>
+          {PLACES.map(({ id, name, thing }) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              data-thing={thing}
+              style={spotOf(thing)}
+            >
+              <span>{space[name]}</span>
+            </a>
           ))}
-        </ul>
-        <TwinTrigger label={space.twin} />
+        </nav>
       </div>
-      {/* Everything the visitor passed is a way back to it. */}
-      <nav className="places" aria-label={space.places}>
-        {PLACES.map(({ id, name, thing }) => (
-          <a key={id} href={`#${id}`} data-thing={thing} style={spotOf(thing)}>
-            <span>{space[name]}</span>
-          </a>
-        ))}
-      </nav>
     </section>
   );
 }

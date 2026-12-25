@@ -35,33 +35,34 @@ export function drawnTo(
 }
 
 /** Glide to a stop when the visitor rests near it. Returns the way to end it. */
-export function settle(stops: () => number[]) {
+export function settle(scroller: HTMLElement, stops: () => number[]) {
   const spring = new Spring(6.5);
-  let from = scrollY;
+  let from = scroller.scrollTop;
   let held = false;
   let resting: ReturnType<typeof setTimeout>;
   let frame = 0;
 
   const glide = (to: number) => {
     let last = performance.now();
-    spring.set(scrollY);
+    spring.set(scroller.scrollTop);
     const step = (now: number) => {
       // Something else moved the page: it is no longer ours to move.
-      if (Math.abs(scrollY - spring.value) > 3) return release();
+      if (Math.abs(scroller.scrollTop - spring.value) > 3) return release();
       spring.follow(to, clamp((now - last) / 1000, 0.001, 0.05));
       last = now;
       const there = Math.abs(spring.value - to) < 0.5;
       if (there) spring.set(to);
-      scrollTo({ top: spring.value, behavior: "instant" });
+      scroller.scrollTo({ top: spring.value, behavior: "instant" });
       frame = there ? 0 : requestAnimationFrame(step);
       if (there) from = to;
     };
     frame = requestAnimationFrame(step);
   };
   const rest = () => {
-    const to = drawnTo(from, scrollY, stops(), innerHeight);
-    if (to === undefined) from = scrollY;
-    else if (Math.abs(to - scrollY) < 1) from = to;
+    const { scrollTop, clientHeight } = scroller;
+    const to = drawnTo(from, scrollTop, stops(), clientHeight);
+    if (to === undefined) from = scrollTop;
+    else if (Math.abs(to - scrollTop) < 1) from = to;
     else glide(to);
   };
   const wait = () => {
@@ -85,7 +86,7 @@ export function settle(stops: () => number[]) {
 
   const ending = new AbortController();
   const listen = { passive: true, signal: ending.signal };
-  addEventListener("scroll", wait, listen);
+  addEventListener("scroll", wait, { ...listen, capture: true });
   addEventListener("touchstart", hold, listen);
   addEventListener("touchend", letGo, listen);
   addEventListener("touchcancel", letGo, listen);

@@ -12,9 +12,27 @@ async function open(page: Page, locale: string) {
 
 /** Anything too wide makes a phone zoom out, so compare with the real screen. */
 const sideways = async (page: Page) =>
-  (await page.evaluate(() =>
-    Math.max(document.documentElement.scrollWidth, innerWidth),
-  )) - page.viewportSize()!.width;
+  (await page.evaluate(() => {
+    const { scrollWidth, scrollLeft } = document.documentElement;
+    return Math.max(scrollWidth, innerWidth) + Math.abs(scrollLeft);
+  })) - page.viewportSize()!.width;
+
+/** Go somewhere at once: phones scroll the journey, not the page. */
+const jump = (page: Page, id: string, share = 0, to = id, screens = 0) =>
+  page.evaluate(
+    ([id, share, to, screens]) => {
+      const topOf = (id: string) =>
+        id ? document.querySelector<HTMLElement>(id)!.offsetTop : 0;
+      const journey = document.querySelector(".journey")!;
+      const still = getComputedStyle(journey).overflowY === "auto";
+      const way = share * (topOf(to) - topOf(id)) + screens * innerHeight;
+      (still ? journey : document.documentElement).scrollTo({
+        top: topOf(id) + way,
+        behavior: "instant",
+      });
+    },
+    [id, share, to, screens] as const,
+  );
 
 for (const [locale, name, orbit] of [
   ["ar", "زياد الحضريتي", "مدار المشاريع"],
@@ -108,12 +126,7 @@ for (const [locale, station, board, role, detail, leave] of [
     const screens = page.locator(".screen");
     await expect(screens).toHaveCount(4);
     // Stopping just inside the door must not leave the screens empty.
-    await page.evaluate(() => {
-      const [from, to] = ["#station", "#station-inside"].map(
-        (id) => document.querySelector<HTMLElement>(id)!.offsetTop,
-      );
-      scrollTo({ top: from + (to - from) * 0.65, behavior: "instant" });
-    });
+    await jump(page, "#station", 0.65, "#station-inside");
     await expect(screens.first()).toHaveCSS("opacity", "1", {
       timeout: 12_000,
     });
@@ -154,6 +167,9 @@ for (const [locale, orbit, project, problem, back] of [
     page.on("pageerror", (error) => problems.push(error.message));
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await open(page, locale);
+    // It keeps its name until someone asks for it.
+    await page.waitForTimeout(2500);
+    await expect(page.locator(".star-word")).toHaveCSS("opacity", "0");
     await page.locator(".galaxy").click();
     await expect(page).toHaveURL(/#project-orbit$/, { timeout: 15_000 });
     await expect(page.getByRole("heading", { name: orbit })).toBeInViewport();
@@ -199,10 +215,7 @@ for (const [locale, title, launch, twin] of [
     page.on("pageerror", (error) => problems.push(error.message));
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await open(page, locale);
-    await page.evaluate(() => {
-      const top = document.querySelector<HTMLElement>("#signal")!.offsetTop;
-      scrollTo({ top, behavior: "instant" });
-    });
+    await jump(page, "#signal");
     const words = page.locator(".signal-words");
     await expect(words).toHaveCSS("opacity", "1", { timeout: 20_000 });
     await expect(words.getByRole("heading")).toHaveText(title);
@@ -245,17 +258,12 @@ for (const [locale, title, launch, twin] of [
 test("words wait for the picture after a quick way back", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await open(page, "ar");
-  const jump = (id: string) =>
-    page.evaluate((id) => {
-      const top = id ? document.querySelector<HTMLElement>(id)!.offsetTop : 0;
-      scrollTo({ top, behavior: "instant" });
-    }, id);
   const name = page.locator(".space-sky");
-  await jump("#station");
+  await jump(page, "#station");
   await expect(page.locator(".outside-words")).toHaveCSS("opacity", "1", {
     timeout: 12_000,
   });
-  await jump("");
+  await jump(page, "");
   // The page is at its top, but the station is still in the picture.
   await expect(name).toHaveCSS("opacity", "0");
   await expect(name).toHaveCSS("opacity", "1", { timeout: 12_000 });
@@ -267,16 +275,12 @@ test("resting near a stop glides to it, and open space is left alone", async ({
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await open(page, "ar");
   const rest = (screens: number) =>
-    page.evaluate((screens) => {
-      const { offsetTop } = document.querySelector<HTMLElement>("#station")!;
-      const top = offsetTop + screens * innerHeight;
-      scrollTo({ top, behavior: "instant" });
-    }, screens);
+    jump(page, "#station", 0, "#station", screens);
   /** How many screens the page is from the station. */
   const away = () =>
     page.evaluate(() => {
-      const { offsetTop } = document.querySelector<HTMLElement>("#station")!;
-      return (scrollY - offsetTop) / innerHeight;
+      const station = document.querySelector("#station")!;
+      return -station.getBoundingClientRect().top / innerHeight;
     });
   await rest(-1.2);
   await page.waitForTimeout(1500);
@@ -297,14 +301,13 @@ test("resting near a stop glides to it, and open space is left alone", async ({
 test("reduced motion shows a still scene", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, "ar");
-  // On phones the galaxy says its name by itself; compare after that.
-  if (await page.evaluate(() => !matchMedia("(hover: hover)").matches)) {
-    await expect(page.locator(".galaxy")).toHaveAttribute("data-lit", "true");
-    await expect(page.locator(".star-word")).toHaveCSS("opacity", "1");
-  }
-  const before = await page.screenshot();
-  await page.waitForTimeout(800);
-  expect((await page.screenshot()).equals(before)).toBe(true);
+  // The browser may redraw a single point; a moving scene never looks the same.
+  const alike = async () => {
+    const before = await page.screenshot();
+    await page.waitForTimeout(800);
+    return (await page.screenshot()).equals(before);
+  };
+  await expect.poll(alike, { timeout: 12_000 }).toBe(true);
 });
 
 test("the words stay without WebGL", async ({ page }) => {

@@ -30,8 +30,12 @@ describe("buildSystemPrompt", () => {
     }
   });
 
-  it("states which projects are not launched", () => {
-    expect(CAREER_KNOWLEDGE).toContain("Status: in development");
+  it("names the project in its own status, so none borrows another's", () => {
+    expect(CAREER_KNOWLEDGE).toContain(
+      "Status: Bayn Cultural Club is still in development",
+    );
+    expect(CAREER_KNOWLEDGE).toContain("Status: Wasl is finished.");
+    expect(CAREER_KNOWLEDGE.match(/real wedding\./g)).toHaveLength(1);
   });
 
   it("keeps private contact details out of the text sent to the model", () => {

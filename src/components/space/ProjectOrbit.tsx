@@ -7,7 +7,7 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/types";
 
 type Props = {
-  ref: RefObject<HTMLElement | null>;
+  ref: RefObject<HTMLDivElement | null>;
   /** The scene lays these over its planets. */
   planets: RefObject<HTMLButtonElement[]>;
   locale: Locale;
@@ -43,48 +43,45 @@ export function ProjectOrbit(props: Props) {
   };
 
   return (
-    <section
-      ref={ref}
-      id="project-orbit"
-      className="orbit"
-      data-here={here}
-      data-chosen={open}
-    >
-      <div className="words orbit-words">
-        <h2>{words.orbit}</h2>
-        <p>{words.orbitLine}</p>
+    <section className="orbit" data-here={here} data-chosen={open}>
+      <div ref={ref} id="project-orbit" className="stretch" />
+      <div className="hold">
+        <div className="words orbit-words">
+          <h2>{words.orbit}</h2>
+          <p>{words.orbitLine}</p>
+        </div>
+        <ul className="planets">
+          {galleryProjects.map(({ slug, name, planet }, i) => (
+            <li key={slug}>
+              <button
+                ref={(button) => {
+                  if (button) planets.current[i] = button;
+                }}
+                type="button"
+                className="planet"
+                data-ring={planet?.ring}
+                aria-haspopup="dialog"
+                onClick={() => choose(i)}
+                onPointerEnter={() => onPoint(i)}
+                onPointerLeave={() => onPoint(null)}
+                onBlur={() => onPoint(null)}
+                onFocus={({ target }) => {
+                  if (!target.matches(":focus-visible")) return;
+                  onPoint(i);
+                  // The keyboard may reach a planet before the journey does.
+                  ref.current!.scrollIntoView();
+                }}
+              >
+                <span className="planet-label">
+                  <b>{name[locale]}</b>
+                  <span className="planet-explore">{words.explore}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="choose">{words.choosePlanet}</p>
       </div>
-      <ul className="planets">
-        {galleryProjects.map(({ slug, name, planet }, i) => (
-          <li key={slug}>
-            <button
-              ref={(button) => {
-                if (button) planets.current[i] = button;
-              }}
-              type="button"
-              className="planet"
-              data-ring={planet?.ring}
-              aria-haspopup="dialog"
-              onClick={() => choose(i)}
-              onPointerEnter={() => onPoint(i)}
-              onPointerLeave={() => onPoint(null)}
-              onBlur={() => onPoint(null)}
-              onFocus={({ target }) => {
-                if (!target.matches(":focus-visible")) return;
-                onPoint(i);
-                // The keyboard may reach a planet before the journey does.
-                ref.current!.scrollIntoView();
-              }}
-            >
-              <span className="planet-label">
-                <b>{name[locale]}</b>
-                <span className="planet-explore">{words.explore}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p className="choose">{words.choosePlanet}</p>
       <dialog
         ref={dialog}
         className="story"

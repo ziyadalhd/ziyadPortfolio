@@ -17,6 +17,7 @@ import { GALAXY, isTall } from "./layout";
 import type { SpaceScene } from "./scene/SpaceScene";
 import { ProjectOrbit } from "./ProjectOrbit";
 import { SendSignal } from "./SendSignal";
+import { scrollerOf } from "./scroller";
 import { settle } from "./settle";
 import { restsOf, stopAt, travelled } from "./travelled";
 import { StarWord } from "./StarWord";
@@ -34,9 +35,13 @@ const galaxySpot = {
   "--tall-y": percent(GALAXY.tall.y),
 } as CSSProperties;
 
+/** Milliseconds for the stars to write the galaxy's name after a touch. */
+const NAMING = 1350;
+
 /** The keyboard may reach words before the journey does. */
 const bring = ({ currentTarget, target }: FocusEvent<HTMLElement>) => {
-  if (target.matches(":focus-visible")) currentTarget.scrollIntoView();
+  if (target.matches(":focus-visible"))
+    currentTarget.querySelector(".stretch")!.scrollIntoView();
 };
 
 const Way = ({ to, children }: { to: string; children: string }) => (
@@ -53,7 +58,7 @@ export function SpacePage({ locale, dict }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<SpaceScene>(undefined);
   const [ready, setReady] = useState(false);
-  const [called, setCalled] = useState(false);
+  const [touched, setTouched] = useState(false);
   const [pointed, setPointed] = useState(false);
   /** Without WebGL the page is plain text on black. */
   const [flat, setFlat] = useState(false);
@@ -65,22 +70,23 @@ export function SpacePage({ locale, dict }: Props) {
   // After a quick scroll the picture is still flying: words over it would hide
   // what passes behind them.
   const stop = aim === reached ? aim : -1;
-  const page = useRef<HTMLElement>(null);
+  const journey = useRef<HTMLDivElement>(null);
   const sky = useRef<HTMLDivElement>(null);
-  const launch = useRef<HTMLElement>(null);
-  const outside = useRef<HTMLElement>(null);
-  const inside = useRef<HTMLElement>(null);
-  const orbit = useRef<HTMLElement>(null);
-  const signal = useRef<HTMLElement>(null);
+  const launch = useRef<HTMLDivElement>(null);
+  const outside = useRef<HTMLDivElement>(null);
+  const inside = useRef<HTMLDivElement>(null);
+  const orbit = useRef<HTMLDivElement>(null);
+  const signal = useRef<HTMLDivElement>(null);
   const screens = useRef<HTMLButtonElement[]>([]);
   const planets = useRef<HTMLButtonElement[]>([]);
   const travel = useRef<() => void>(undefined);
-  const lit = called || pointed;
+  const lit = touched || pointed;
   const other = locale === "ar" ? "en" : "ar";
   const { space } = dict;
 
   useEffect(() => {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const scroller = scrollerOf(journey.current!);
     let cancelled = false;
     const places = () => {
       const { offsetTop, offsetHeight } = inside.current!;
@@ -88,13 +94,13 @@ export function SpacePage({ locale, dict }: Props) {
         launch: launch.current!.offsetTop,
         station: outside.current!.offsetTop,
         corridor: offsetTop,
-        window: offsetTop + offsetHeight - canvas.current!.clientHeight,
+        window: offsetTop + offsetHeight - sky.current!.clientHeight,
         orbit: orbit.current!.offsetTop,
         signal: signal.current!.offsetTop,
       };
     };
     const scroll = () => {
-      const { progress, walk } = travelled(scrollY, places());
+      const { progress, walk } = travelled(scroller.scrollTop, places());
       scene.current?.travel(progress, walk);
       setAim(stopAt(progress));
     };
@@ -109,12 +115,20 @@ export function SpacePage({ locale, dict }: Props) {
         1 - (event.clientY / innerHeight) * 2,
       );
     addEventListener("resize", resize);
-    addEventListener("scroll", scroll, { passive: true });
+    addEventListener("scroll", scroll, { passive: true, capture: true });
     addEventListener("pointermove", move, { passive: true });
+
+    // Safari lifts even a still page above its keyboard, and leaves it there.
+    const level = () => {
+      if (scroller === journey.current) setTimeout(() => window.scrollTo(0, 0));
+    };
+    addEventListener("focusout", level);
 
     const unsettle = still
       ? undefined
-      : settle(() => restsOf(places())(isTall(innerWidth / innerHeight)));
+      : settle(scroller, () =>
+          restsOf(places())(isTall(innerWidth / innerHeight)),
+        );
 
     void import("./scene/SpaceScene").then(async ({ SpaceScene }) => {
       if (cancelled) return;
@@ -142,25 +156,19 @@ export function SpacePage({ locale, dict }: Props) {
       cancelled = true;
       unsettle?.();
       removeEventListener("resize", resize);
-      removeEventListener("scroll", scroll);
+      removeEventListener("scroll", scroll, { capture: true });
       removeEventListener("pointermove", move);
+      removeEventListener("focusout", level);
       scene.current?.dispose();
       scene.current = undefined;
     };
   }, []);
 
-  // Fingers cannot hover, so on phones the galaxy says its name by itself.
-  useEffect(() => {
-    if (!ready || matchMedia("(hover: hover)").matches) return;
-    const timer = setTimeout(() => setCalled(true), 1800);
-    return () => clearTimeout(timer);
-  }, [ready]);
-
   useEffect(() => scene.current?.light(lit), [lit]);
 
   // The stars leave the place of the words being read.
   useEffect(() => {
-    const words = page.current!.querySelector(
+    const words = journey.current!.querySelector(
       '[data-here="true"] :is(.space-name, .words)',
     );
     if (!words) return scene.current?.hush(null);
@@ -171,23 +179,35 @@ export function SpacePage({ locale, dict }: Props) {
   }, [stop, ready]);
 
   /** Straight into the galaxy, instead of the long way past the Earth. */
-  const leap = (event: MouseEvent) => {
+  const leap = async (event: MouseEvent) => {
     if (!ready || matchMedia("(prefers-reduced-motion: reduce)").matches)
       return;
     event.preventDefault();
-    if (leaping) return;
+    if (leaping || touched) return;
+    const scroller = scrollerOf(journey.current!);
+    if (matchMedia("(hover: none)").matches) {
+      // Fingers cannot hover: the touch writes the name, then dives.
+      const from = scroller.scrollTop;
+      setTouched(true);
+      await new Promise((written) => setTimeout(written, NAMING));
+      setTouched(false);
+      // The visitor chose another way meanwhile.
+      if (Math.abs(scroller.scrollTop - from) > 40 || !scene.current) return;
+    }
     setLeaping(true);
     scene.current!.leap(() => {
       setLeaping(false);
       history.pushState(null, "", "#project-orbit");
-      scrollTo({ top: orbit.current!.offsetTop, behavior: "instant" });
+      scroller.scrollTo({
+        top: orbit.current!.offsetTop,
+        behavior: "instant",
+      });
       travel.current!();
     });
   };
 
   return (
     <main
-      ref={page}
       id="main-content"
       className="space"
       data-flat={flat}
@@ -212,84 +232,90 @@ export function SpacePage({ locale, dict }: Props) {
           {dict.localeSwitch.label}
         </a>
       </header>
-      <section className="space-start" data-here={stop === 0} onFocus={bring}>
-        <div ref={sky} className="space-sky">
-          <div className="space-name">
-            <h1>{dict.spec.hero.name}</h1>
-            <p>{space.line}</p>
+      <div ref={journey} className="journey">
+        <section className="space-start" data-here={stop === 0} onFocus={bring}>
+          <div className="stretch" />
+          <div className="hold">
+            <div ref={sky} className="space-sky">
+              <div className="space-name">
+                <h1>{dict.spec.hero.name}</h1>
+                <p>{space.line}</p>
+              </div>
+              <a
+                className="galaxy"
+                style={galaxySpot}
+                data-lit={lit}
+                href="#project-orbit"
+                onClick={leap}
+                onPointerEnter={() => setPointed(true)}
+                onPointerLeave={() => setPointed(false)}
+                onFocus={() => setPointed(true)}
+                onBlur={() => setPointed(false)}
+              >
+                <StarWord text={space.orbit} lit={lit} />
+              </a>
+              <div className="to-earth">
+                <Way to="#launch-site">{space.launch}</Way>
+              </div>
+            </div>
           </div>
-          <a
-            className="galaxy"
-            style={galaxySpot}
-            data-lit={lit}
-            href="#project-orbit"
-            onClick={leap}
-            onPointerEnter={() => setPointed(true)}
-            onPointerLeave={() => setPointed(false)}
-            onFocus={() => setPointed(true)}
-            onBlur={() => setPointed(false)}
-          >
-            <StarWord text={space.orbit} lit={lit} />
-          </a>
-          <div className="to-earth">
-            <Way to="#launch-site">{space.launch}</Way>
+        </section>
+        <section className="launch" data-here={stop === 1} onFocus={bring}>
+          <div ref={launch} id="launch-site" className="stretch" />
+          <div className="hold">
+            <div className="words launch-words">
+              <h2>{space.launch}</h2>
+              <p className="launch-university">
+                {education.university[locale]}
+              </p>
+              <p>{education.degree[locale]}</p>
+              <p>
+                <bdi dir="ltr">{education.period}</bdi>
+              </p>
+              <p>{education.gpa[locale]}</p>
+              <Way to="#station">{space.station}</Way>
+            </div>
           </div>
-        </div>
-      </section>
-      <section
-        ref={launch}
-        id="launch-site"
-        className="launch"
-        data-here={stop === 1}
-        onFocus={bring}
-      >
-        <div className="words launch-words">
-          <h2>{space.launch}</h2>
-          <p className="launch-university">{education.university[locale]}</p>
-          <p>{education.degree[locale]}</p>
-          <p>
-            <bdi dir="ltr">{education.period}</bdi>
-          </p>
-          <p>{education.gpa[locale]}</p>
-          <Way to="#station">{space.station}</Way>
-        </div>
-      </section>
-      <section
-        ref={outside}
-        id="station"
-        className="outside"
-        data-here={stop === 2}
-        onFocus={bring}
-      >
-        <div className="words outside-words">
-          <h2>{space.station}</h2>
-          <p>{space.stationLine}</p>
-          <a className="pill" href="#station-inside">
-            {space.board}
-          </a>
-        </div>
-      </section>
-      <StationInside
-        ref={inside}
-        screens={screens}
-        locale={locale}
-        words={space}
-        here={stop === 3}
-        onChoose={(index) => scene.current?.choose(index)}
-      >
-        <Way to="#project-orbit">{space.orbit}</Way>
-      </StationInside>
-      <ProjectOrbit
-        ref={orbit}
-        planets={planets}
-        locale={locale}
-        words={space}
-        here={stop === 4}
-        onPoint={(index) => scene.current?.point(index)}
-        onChoose={(index) => scene.current?.choose(index)}
-        onTurn={(amount) => scene.current?.turn(amount)}
-      />
-      <SendSignal ref={signal} dict={dict} here={stop === 5} onFocus={bring} />
+        </section>
+        <section className="outside" data-here={stop === 2} onFocus={bring}>
+          <div ref={outside} id="station" className="stretch" />
+          <div className="hold">
+            <div className="words outside-words">
+              <h2>{space.station}</h2>
+              <p>{space.stationLine}</p>
+              <a className="pill" href="#station-inside">
+                {space.board}
+              </a>
+            </div>
+          </div>
+        </section>
+        <StationInside
+          ref={inside}
+          screens={screens}
+          locale={locale}
+          words={space}
+          here={stop === 3}
+          onChoose={(index) => scene.current?.choose(index)}
+        >
+          <Way to="#project-orbit">{space.orbit}</Way>
+        </StationInside>
+        <ProjectOrbit
+          ref={orbit}
+          planets={planets}
+          locale={locale}
+          words={space}
+          here={stop === 4}
+          onPoint={(index) => scene.current?.point(index)}
+          onChoose={(index) => scene.current?.choose(index)}
+          onTurn={(amount) => scene.current?.turn(amount)}
+        />
+        <SendSignal
+          ref={signal}
+          dict={dict}
+          here={stop === 5}
+          onFocus={bring}
+        />
+      </div>
     </main>
   );
 }

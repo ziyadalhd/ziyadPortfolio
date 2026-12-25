@@ -5,6 +5,8 @@ import { useEffect, useRef } from "react";
 import { gatherStars, type Star } from "./gather-stars";
 
 const GATHER = 2.4;
+/** A finger is about to dive: the name comes sooner. */
+const GATHER_TOUCHED = 1;
 const SCATTER = 1.1;
 
 /** A word written by stars that leave the galaxy and gather into its letters. */
@@ -31,12 +33,15 @@ export function StarWord({ text, lit }: { text: string; lit: boolean }) {
     sky.width = sky.clientWidth * ratio;
     sky.height = sky.clientHeight * ratio;
     const stars = gatherStars(word.current!, sky, ratio);
+    const gather = matchMedia("(hover: none)").matches
+      ? GATHER_TOUCHED
+      : GATHER;
     let frame = 0;
     let last: number | undefined;
     const step = (now: number) => {
       const delta = Math.min((now - (last ?? now)) / 1000, 0.05);
       last = now;
-      const change = lit ? delta / GATHER : -delta / SCATTER;
+      const change = lit ? delta / gather : -delta / SCATTER;
       const p = Math.min(1, Math.max(0, progress.current + change));
       progress.current = p;
       c.clearRect(0, 0, sky.width, sky.height);

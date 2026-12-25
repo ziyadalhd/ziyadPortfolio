@@ -4,21 +4,23 @@ import { normalizeWhitespace } from "./text";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 // Free models get withdrawn: in December 2026 all three previous choices
-// returned 404 at once and the twin went silent. When that happens, pick
+// returned 404 at once and the twin went silent, and weeks later the next one
+// did, leaving its place to a weak model that got facts wrong. That one
+// (Nemotron 3.5 Lightning) must not come back. When it happens again, pick
 // replacements from https://openrouter.ai/models?max_price=0 and replay a few
 // Arabic questions. The model must accept `reasoning: { enabled: false }`
 // (GLM 5.3, Intellect 4 and Flint reject it).
-const DEFAULT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
+const DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl:free";
 // OpenRouter walks this list itself when the primary errors, so a busy
 // provider degrades to a slightly weaker answer instead of an error card.
 // The API caps the list at three entries in total, primary included.
 const FALLBACK_MODELS = [
   "google/gemma-4-31b-it:free",
-  "nvidia/nemotron-3.5-lightning:free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
 ];
 const MODEL_TEMPERATURE = 0.5;
 // A safety net, not the length control: the prompt asks for 45 words, and an
-// answer that hits this limit stops mid-word. Nemotron Ultra spends about one
+// answer that hits this limit stops mid-word. Nemotron spends about one
 // token per 2.9 Arabic characters here, so 260 leaves room for roughly 750.
 const MAX_TOKENS = 260;
 const REQUEST_TIMEOUT_MS = 30_000;

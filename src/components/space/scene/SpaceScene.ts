@@ -254,14 +254,17 @@ export class SpaceScene {
 
   resize() {
     const { clientWidth, clientHeight } = this.options.canvas;
+    const stage = this.options.sky.clientHeight;
     // A phone's sliding toolbar resizes the page but not the picture, and
     // building the picture again would interrupt the motion.
     const size = [clientWidth, clientHeight, devicePixelRatio].join();
     if (size === this.size) return;
     this.size = size;
     const { camera } = this;
-    camera.aspect = clientWidth / clientHeight;
-    camera.updateProjectionMatrix();
+    // Everything has its place on the stage. On a phone the picture is taller,
+    // and shows more of space beneath the browser's toolbar.
+    camera.aspect = clientWidth / stage;
+    camera.setViewOffset(clientWidth, stage, 0, 0, clientWidth, clientHeight);
     this.setRatio(Math.min(devicePixelRatio, 1.5));
     this.refresh();
   }
