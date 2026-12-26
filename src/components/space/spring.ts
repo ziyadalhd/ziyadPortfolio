@@ -12,10 +12,10 @@ export class Spring {
     private readonly limit = Infinity,
   ) {}
 
-  /** Stand at a value, at rest. */
-  set(value: number) {
+  /** Stand at a value, at rest or already moving. */
+  set(value: number, speed = 0) {
     this.value = value;
-    this.speed = 0;
+    this.speed = speed;
   }
 
   follow(goal: number, delta: number) {

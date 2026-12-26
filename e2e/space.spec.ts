@@ -271,7 +271,9 @@ test("words wait for the picture after a quick way back", async ({ page }) => {
 
 test("resting near a stop glides to it, and open space is left alone", async ({
   page,
+  isMobile,
 }) => {
+  test.skip(isMobile, "On a phone every swipe ends at a stop.");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await open(page, "ar");
   const rest = (screens: number) =>
@@ -359,4 +361,63 @@ test("the site opens in English, and the button turns it Arabic and back", async
   await expect(page).toHaveURL(/:\d+\/$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   expect(errors).toEqual([]);
+});
+
+test("on a phone one swipe reaches the next stop, which names the one after", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Only a thumb swipes.");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(page, "en");
+  await expect(page.locator(".swipe")).toBeInViewport({ ratio: 1 });
+
+  // Playwright has no swipe, so move a finger by hand: a third of a screen.
+  const swipe = (way: 1 | -1) =>
+    page.evaluate(async (way) => {
+      const journey = document.querySelector(".journey")!;
+      const touch = (type: string, clientY?: number) =>
+        journey.dispatchEvent(
+          Object.assign(new Event(type, { bubbles: true }), {
+            touches: clientY === undefined ? [] : [{ clientY }],
+          }),
+        );
+      const frame = () => new Promise(requestAnimationFrame);
+      const reach = innerHeight / 3;
+      touch("touchstart", 400);
+      for (let part = 0.1; part <= 1; part += 0.1) {
+        await frame();
+        touch("touchmove", 400 - way * reach * part);
+      }
+      touch("touchend");
+      // The slowest moment of the flight, but for its soft landing.
+      const trail: number[] = [];
+      while (trail.length < 40 || trail.at(-1) !== trail.at(-30)) {
+        await frame();
+        trail.push(journey.scrollTop);
+      }
+      const flight = trail.filter((at) => Math.abs(at - trail.at(-1)!) > 40);
+      return Math.min(
+        ...flight.slice(6).map((at, i) => Math.abs(at - flight[i])),
+      );
+    }, way);
+  // One movement: it must not stop on the way and set off again.
+  expect(await swipe(1)).toBeGreaterThan(10);
+  await expect(page.locator(".launch-words")).toHaveCSS("opacity", "1", {
+    timeout: 8000,
+  });
+  const next = page.locator('.onward a[data-on="true"]');
+  await expect(next).toHaveText("Next:Experience Station");
+  await expect(next).toBeInViewport({ ratio: 1 });
+
+  await swipe(-1);
+  await expect(page.locator(".swipe")).toBeInViewport({ ratio: 1 });
+  await expect(next).toHaveCount(0);
+
+  await swipe(1);
+  await next.click();
+  await expect(page.locator(".outside-words")).toHaveCSS("opacity", "1", {
+    timeout: 8000,
+  });
+  await expect(next).toHaveText("Board the Station");
 });

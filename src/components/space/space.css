@@ -197,6 +197,11 @@ html[lang="en"] .space-name h1 {
   min-width: 160px;
   transform: translateX(-50%);
 }
+/* What only a thumb needs. */
+.swipe,
+.onward {
+  display: none;
+}
 /* A named way to the next stop. */
 .way {
   display: grid;
@@ -1082,6 +1087,103 @@ html:has(.closeup[open]),
   .stretch {
     flex: none;
   }
+  /* The gesture itself, in place of an arrow that points the other way. */
+  .to-earth .way,
+  .launch .way,
+  .choose .way,
+  .outside .pill {
+    display: none;
+  }
+  .space[data-flat="false"] .swipe {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    padding: 10px;
+    color: #fff;
+    font-size: 17px;
+    text-decoration: none;
+  }
+  .swipe svg {
+    width: 34px;
+    height: 34px;
+    animation: swipe 2.4s cubic-bezier(0.33, 0, 0.2, 1) infinite;
+  }
+  .space[data-flat="false"] .onward {
+    display: block;
+  }
+  .onward a {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    padding: 11px 26px;
+    transform: translateX(-50%);
+    border: 1px solid #7d8796;
+    border-radius: 99px;
+    background: #000;
+    color: #fff;
+    font-size: 16px;
+    line-height: 1.6;
+    text-decoration: none;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 300ms ease-out,
+      visibility 300ms;
+  }
+  .onward a[data-on="true"] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .onward a:active {
+    background: #fff;
+    color: #000;
+  }
+  .onward span {
+    margin-inline-end: 0.3em;
+    color: #a7aebb;
+  }
+  /* An open screen or planet has its own way back. */
+  .journey:has([data-chosen="true"]) .onward a {
+    opacity: 0;
+    visibility: hidden;
+  }
+  /* Room for it under the words. */
+  .choose {
+    bottom: 78px;
+    width: max-content;
+  }
+}
+@media (hover: none) and (pointer: coarse) and (max-aspect-ratio: 4 / 5) {
+  .to-earth {
+    top: 59%;
+  }
+  .launch-words {
+    top: calc(100svh - 86px);
+  }
+  .launch-words p {
+    line-height: 1.6;
+  }
+}
+@keyframes swipe {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(8px);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-20px);
+  }
+  85%,
+  100% {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   html:root:has(.space),
@@ -1096,7 +1198,8 @@ html:has(.closeup[open]),
     transition: none;
   }
   .closeup[open],
-  .story[open] .story-words {
+  .story[open] .story-words,
+  .swipe svg {
     animation: none;
   }
 }

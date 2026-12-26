@@ -53,6 +53,8 @@ export const en = {
     line: "I engineer apps and systems, from idea to launch.",
     orbit: "Project Orbit",
     launch: "Launch Site",
+    swipe: "Swipe up",
+    next: "Next:",
     station: "Experience Station",
     stationLine: "Experience and training",
     board: "Board the Station",

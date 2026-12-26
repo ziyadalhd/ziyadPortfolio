@@ -74,6 +74,10 @@ export class SpaceScene {
   private stop = 0;
   /** Loaded, but never drawn: the first drawing of a thing is slow. */
   private fresh: THREE.Object3D[] = [];
+  /** The furthest stop that is loaded; it opens once it has been drawn. */
+  private loaded = 2;
+  /** Heavy work that waits for the visitor to stand still. */
+  private readonly waiting: (() => void)[] = [];
   private frame = 0;
   private slow = 0;
   private ratio = 1;
@@ -91,7 +95,7 @@ export class SpaceScene {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
     this.renderer.setClearColor("#000");
-    this.assets = new Assets(this.renderer);
+    this.assets = new Assets(this.renderer, this.calm);
     const { small } = this;
     this.stars = new Stars(small ? 5000 : 9000);
     this.galaxy = new Galaxy(small ? 16000 : 42000, this.dot);
@@ -123,9 +127,20 @@ export class SpaceScene {
     await this.bringOrbit();
   }
 
+  /**
+   * Handing a new thing to the graphics chip stops the picture for a moment:
+   * one at a time, and never while the visitor is on the move.
+   */
+  private readonly calm = () =>
+    new Promise<void>((resolve) => {
+      if (this.frame) this.waiting.push(resolve);
+      else resolve();
+    });
+
   /** Loaded after the first screen, which does not need the astronaut. */
   private async bringAstronaut() {
     const model = await this.assets.model("astronaut");
+    await this.calm();
     if (this.stopped) return;
     const maker = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = maker.fromScene(
@@ -151,13 +166,15 @@ export class SpaceScene {
     ]);
     if (this.stopped) return;
     const station = new Station(hull, corridor, light);
-    for (const part of [station.hull, station.corridor])
+    for (const part of [station.hull, station.corridor]) {
+      await this.calm();
       await this.renderer.compileAsync(part, this.camera, this.scene);
+    }
     if (this.stopped) return;
     this.station = station;
     this.scene.add(station.hull, station.corridor);
     this.fresh.push(station.hull, station.corridor);
-    this.visitor.furthest = 3;
+    this.loaded = 3;
     this.refresh();
   }
 
@@ -180,12 +197,13 @@ export class SpaceScene {
       this.dot,
       this.small ? 24000 : 70000,
     );
+    await this.calm();
     await this.renderer.compileAsync(orbit.group, this.camera, this.scene);
     if (this.stopped) return;
     this.orbit = orbit;
     this.scene.add(orbit.group);
     this.fresh.push(orbit.group);
-    this.visitor.furthest = 5;
+    this.loaded = 5;
     this.refresh();
   }
 
@@ -279,6 +297,8 @@ export class SpaceScene {
 
   private draw(time: number, delta: number) {
     const { camera, visitor } = this;
+    // First, because it opens the way to what is new.
+    if (this.fresh.length && visitor.resting) this.warm();
     visitor.follow(delta);
     if (visitor.leap === 1) this.land();
     const planet = galleryProjects[visitor.chosen].slug;
@@ -298,7 +318,6 @@ export class SpaceScene {
     this.drawAstronaut(time);
     this.drawStation(inside, corridor);
     this.drawOrbit(time, delta, orbit);
-    if (this.fresh.length) this.warm();
     this.renderer.render(this.scene, camera);
   }
 
@@ -366,6 +385,7 @@ export class SpaceScene {
     for (const part of culled) part.frustumCulled = true;
     fresh.forEach((thing, i) => (thing.visible = before[i]));
     this.fresh = [];
+    this.visitor.furthest = this.loaded;
   }
 
   private drawEarth(time: number) {
@@ -471,6 +491,7 @@ export class SpaceScene {
     this.timer.update(stamp);
     const delta = this.timer.getDelta();
     this.draw(this.timer.getElapsed(), Math.min(delta, 0.05));
+    if (this.visitor.resting) this.waiting.shift()?.();
     this.easeLoad(delta);
   };
 

@@ -48,6 +48,10 @@ export class Traveller {
   get progress() {
     return this.way.value;
   }
+  /** Standing still at a stop, or anywhere else. */
+  get resting() {
+    return this.progress === Math.min(this.goal, this.furthest);
+  }
   get flight() {
     return this.wake.value;
   }

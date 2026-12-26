@@ -5,7 +5,11 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 export class Assets {
   private readonly models = new GLTFLoader();
 
-  constructor(private readonly renderer: THREE.WebGLRenderer) {}
+  constructor(
+    private readonly renderer: THREE.WebGLRenderer,
+    /** Resolves when a short pause would not be seen. */
+    private readonly calm: () => Promise<void>,
+  ) {}
 
   model(name: string) {
     return this.models.loadAsync(`/space/${name}.glb`);
@@ -22,6 +26,7 @@ export class Assets {
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
     map.needsUpdate = true;
+    await this.calm();
     this.renderer.initTexture(map);
     return map;
   }

@@ -9,11 +9,14 @@ import {
   type MouseEvent,
 } from "react";
 
+import { IconHandFinger } from "@tabler/icons-react";
+
 import { education } from "@/data/portfolio";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/types";
 import { GALAXY, isTall } from "./layout";
 import type { SpaceScene } from "./scene/SpaceScene";
+import { Onward } from "./Onward";
 import { OrbitLanguage, turnMoon } from "./OrbitLanguage";
 import { ProjectOrbit } from "./ProjectOrbit";
 import { SendSignal } from "./SendSignal";
@@ -129,8 +132,10 @@ export function SpacePage({ locale, dict }: Props) {
 
     const unsettle = still
       ? undefined
-      : settle(scroller, () =>
-          restsOf(places())(isTall(innerWidth / innerHeight)),
+      : settle(
+          scroller,
+          () => restsOf(places())(isTall(innerWidth / innerHeight)),
+          scroller === journey.current,
         );
 
     void import("./scene/SpaceScene").then(async ({ SpaceScene }) => {
@@ -151,6 +156,7 @@ export function SpacePage({ locale, dict }: Props) {
         // Without WebGL the words stay on plain black.
         console.warn("The 3D scene could not start.", error);
         setFlat(true);
+        unsettle?.();
         setLeaping(false);
       }
     });
@@ -253,6 +259,14 @@ export function SpacePage({ locale, dict }: Props) {
               </a>
               <div className="to-earth">
                 <Way to="#launch-site">{space.launch}</Way>
+                <a
+                  className="swipe"
+                  href="#launch-site"
+                  aria-label={`${space.swipe}: ${space.launch}`}
+                >
+                  <IconHandFinger stroke={1.5} aria-hidden="true" />
+                  {space.swipe}
+                </a>
               </div>
             </div>
           </div>
@@ -312,6 +326,7 @@ export function SpacePage({ locale, dict }: Props) {
           here={stop === 5}
           onFocus={bring}
         />
+        <Onward stop={stop} words={space} />
       </div>
     </main>
   );

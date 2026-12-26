@@ -1,4 +1,5 @@
 import { Spring } from "./spring";
+import { followFinger } from "./swipe";
 
 const clamp = (value: number, least: number, most: number) =>
   Math.min(most, Math.max(least, value));
@@ -34,17 +35,30 @@ export function drawnTo(
   return near.at(0);
 }
 
-/** Glide to a stop when the visitor rests near it. Returns the way to end it. */
-export function settle(scroller: HTMLElement, stops: () => number[]) {
-  const spring = new Spring(6.5);
+const QUICK = 6.5;
+
+/**
+ * Glide to a stop when the visitor rests near it. On phones every swipe leads
+ * to one, in a single movement. Returns the way to end it.
+ */
+export function settle(
+  scroller: HTMLElement,
+  stops: () => number[],
+  swiping: boolean,
+) {
+  const spring = new Spring(QUICK);
   let from = scroller.scrollTop;
   let held = false;
   let resting: ReturnType<typeof setTimeout>;
   let frame = 0;
 
-  const glide = (to: number) => {
+  const glide = (to: number, speed = 0) => {
+    cancelAnimationFrame(frame);
+    clearTimeout(resting);
     let last = performance.now();
-    spring.set(scroller.scrollTop);
+    // Any faster would carry it past the stop, and back.
+    const most = QUICK * Math.abs(to - scroller.scrollTop);
+    spring.set(scroller.scrollTop, clamp(speed, -most, most));
     const step = (now: number) => {
       // Something else moved the page: it is no longer ours to move.
       if (Math.abs(scroller.scrollTop - spring.value) > 3) return release();
@@ -91,7 +105,9 @@ export function settle(scroller: HTMLElement, stops: () => number[]) {
   addEventListener("touchend", letGo, listen);
   addEventListener("touchcancel", letGo, listen);
   addEventListener("wheel", release, listen);
+  addEventListener("click", release, listen);
   addEventListener("keydown", release, listen);
+  if (swiping) followFinger(scroller, stops, glide, ending.signal);
   return () => {
     ending.abort();
     clearTimeout(resting);
