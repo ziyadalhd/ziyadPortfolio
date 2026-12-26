@@ -48,7 +48,7 @@ the default at `/`; the language button adds `?lang=ar` for Arabic.
   `/ar` and `/en` addresses to the new ones with a 308. Build links with
   `localePath`, never by hand.
   Its matcher excludes anything with a file extension, which is what keeps
-  `/robots.txt`, `/sitemap.xml` and `/icon.svg` reachable.
+  `/robots.txt`, `/sitemap.xml` and `/icon.png` reachable.
 - Because of that rewrite, `usePathname` differs between the server and the
   browser. Use `useParams`.
 - Run the server on `localhost`: with `--hostname 127.0.0.1` Next takes the

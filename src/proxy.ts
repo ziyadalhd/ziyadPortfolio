@@ -23,6 +23,6 @@ export function proxy(req: NextRequest) {
 
 export const config = {
   // Skip the API, Next internals, and anything with a file extension
-  // (/robots.txt, /sitemap.xml, /icon.svg, the resume PDF).
+  // (/robots.txt, /sitemap.xml, /icon.png, the resume PDF).
   matcher: ["/((?!api|_next|.*\\..*).*)"],
 };
