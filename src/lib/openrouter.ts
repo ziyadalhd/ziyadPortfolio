@@ -1,5 +1,6 @@
 import type { ChatMessage } from "@/types/chat";
 
+import { createRepeatGuard, withoutRepeat } from "./repeat-guard";
 import { normalizeWhitespace } from "./text";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -107,8 +108,8 @@ export async function requestOpenRouterChat({
       }
 
       const data = (await response.json()) as OpenRouterResponse;
-      const reply = normalizeWhitespace(
-        data.choices?.[0]?.message?.content?.trim() ?? "",
+      const reply = withoutRepeat(
+        normalizeWhitespace(data.choices?.[0]?.message?.content?.trim() ?? ""),
       );
 
       if (!reply) {
@@ -283,23 +284,25 @@ function transformOpenRouterStream(body: ReadableStream<Uint8Array>) {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
+  const guard = createRepeatGuard();
   let buffer = "";
 
   void (async () => {
     try {
       while (true) {
         const { done, value } = await reader.read();
-
-        if (done) {
-          flushBufferedLinesToWriter(buffer, writer, encoder);
-          await writer.close();
-          return;
-        }
-
-        buffer += decoder.decode(value, { stream: true });
+        buffer += done ? "\n" : decoder.decode(value, { stream: true });
         const lines = buffer.split("\n");
         buffer = lines.pop() ?? "";
-        await flushBufferedLinesToWriter(lines.join("\n"), writer, encoder);
+
+        const { part, repeated } = guard.push(tokensIn(lines));
+        const text = done && !repeated ? part + guard.rest() : part;
+        if (text) await writer.write(encoder.encode(text));
+        if (!done && !repeated) continue;
+
+        await writer.close();
+        if (!done) await reader.cancel();
+        return;
       }
     } catch {
       await writer.abort().catch(() => {});
@@ -309,26 +312,23 @@ function transformOpenRouterStream(body: ReadableStream<Uint8Array>) {
   return readable;
 }
 
-async function flushBufferedLinesToWriter(
-  rawLines: string,
-  writer: WritableStreamDefaultWriter<Uint8Array>,
-  encoder: TextEncoder,
-) {
-  for (const rawLine of rawLines.split("\n")) {
-    const line = rawLine.trim();
-    if (!line.startsWith("data:")) continue;
+/** The words inside complete lines of the event stream. */
+function tokensIn(lines: string[]) {
+  return lines
+    .map((rawLine) => {
+      const line = rawLine.trim();
+      if (!line.startsWith("data:")) return "";
 
-    const payload = line.replace(/^data:\s*/, "");
-    if (!payload || payload === "[DONE]") continue;
+      const payload = line.replace(/^data:\s*/, "");
+      if (!payload || payload === "[DONE]") return "";
 
-    try {
-      const parsed = JSON.parse(payload) as OpenRouterStreamChunk;
-      const token = parsed.choices?.[0]?.delta?.content;
-      if (token) {
-        await writer.write(encoder.encode(token));
+      try {
+        const parsed = JSON.parse(payload) as OpenRouterStreamChunk;
+        return parsed.choices?.[0]?.delta?.content ?? "";
+      } catch {
+        console.warn("Skipping malformed OpenRouter stream chunk.");
+        return "";
       }
-    } catch {
-      console.warn("Skipping malformed OpenRouter stream chunk.");
-    }
-  }
+    })
+    .join("");
 }

@@ -113,6 +113,9 @@ which also produced the hybrid مُShipped. That phrase was removed from
 `CAREER_KNOWLEDGE` for the same reason: do not put untranslatable idioms in the
 grounding.
 
+The free model writes about one answer in three twice, word for word.
+`repeat-guard.ts` ends the answer where it begins again.
+
 Length is controlled by the prompt (45 words, repeated at its end). `MAX_TOKENS`
 is only a safety net: at 170 a long answer stopped mid-word, so it is 260.
 

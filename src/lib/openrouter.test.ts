@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { OpenRouterError, requestOpenRouterChat } from "./openrouter";
+import {
+  OpenRouterError,
+  requestOpenRouterChat,
+  requestOpenRouterChatStream,
+} from "./openrouter";
 
 const BASE_ARGS = {
   apiKey: "test-key",
@@ -101,5 +105,26 @@ describe("requestOpenRouterChat", () => {
     const error = await requestOpenRouterChat(BASE_ARGS).catch((e) => e);
     expect(error).toBeInstanceOf(OpenRouterError);
     expect((error as OpenRouterError).status).toBe(504);
+  });
+});
+
+describe("requestOpenRouterChatStream", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("streams an answer the model wrote twice only once", async () => {
+    const answer = "I study AI at KAUST Academy, and qualified for Stage 2.";
+    const events = (answer + answer)
+      .match(/.{1,9}/g)!
+      .map((content) => ({ choices: [{ delta: { content } }] }))
+      .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(`${events.join("")}data: [DONE]\n\n`)),
+    );
+
+    const stream = await requestOpenRouterChatStream(BASE_ARGS);
+    expect(await new Response(stream).text()).toBe(answer);
   });
 });
