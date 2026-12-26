@@ -21,11 +21,11 @@ const steady = (progress: number) =>
 export class Traveller {
   /** 0 first screen, 1 Earth, 2 station, 3 inside it, 4 project orbit, 5 the end. */
   goal = 0;
-  private readonly way = new Spring(8, 1.1);
+  private readonly way: Spring;
   /** The furthest stop that has loaded. */
   furthest = 2;
   /** The astronaut's own progress, a little behind the visitor's. */
-  private readonly wake = new Spring(6, 1.1);
+  private readonly wake: Spring;
   /** Along the corridor, from 0 to 1. */
   walkGoal = 0;
   /** The screen or planet the visitor chose, and how close it has come. */
@@ -44,6 +44,12 @@ export class Traveller {
   /** The planets wait while the visitor points at one. */
   pointing = false;
   private pace = 1;
+
+  /** `limit`: stops a second, at most, between two neighbours. */
+  constructor(limit: number) {
+    this.way = new Spring(8, limit);
+    this.wake = new Spring(6, limit);
+  }
 
   get progress() {
     return this.way.value;

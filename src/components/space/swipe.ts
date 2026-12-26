@@ -1,15 +1,18 @@
-/** Parts of a screen: a finger that moved less than this only slipped. */
-const SLIP = 0.08;
+/** Seconds a flick carries on after the finger lifts, as phones do. */
+const COAST = 0.5;
 /** Pixels a second that make a flick, whatever way it covered. */
-const FLICK = 250;
-/** Parts of a screen: passing a stop by a little still means that stop. */
+const FLICK = 100;
+/** Parts of a screen: how near a stop is when it draws the visitor in. */
+const NEAR = 0.6;
+/** Passing a stop by a little is not meant either. */
 const PASSED = 0.4;
 /** Milliseconds of movement that tell the speed of a finger. */
 const RECENT = 80;
 
 /**
- * Where one swipe leads: always to a stop. A thumb covers less than a screen,
- * so resting in open space would leave a phone's visitor lost between stops.
+ * Where a finger that lifts leaves the visitor: as far as its own speed goes,
+ * so a slow one stays in control. A stop near there draws them in, and none is
+ * flown past.
  */
 export function swipedTo(
   from: number,
@@ -18,16 +21,22 @@ export function swipedTo(
   stops: number[],
   screen: number,
 ) {
-  const near = [...stops].sort((a, b) => Math.abs(a - now) - Math.abs(b - now));
-  const flicked = Math.abs(speed) > FLICK;
-  if (!flicked && Math.abs(now - from) < SLIP * screen) return near[0];
-  const way = Math.sign(flicked ? speed : now - from);
-  const onward = way === Math.sign(now - from);
-  const ahead = near.filter((stop) => {
-    if (onward && Math.abs(stop - from) <= 2) return false;
-    return (stop - now) * way >= (onward ? -PASSED * screen : 0);
+  const coasted = now + speed * COAST;
+  const moved = Math.sign(now - from);
+  const way = Math.abs(speed) > FLICK ? Math.sign(speed) : moved;
+  const onward = !moved || way === moved;
+  const near = stops.filter((stop) => {
+    if (!way) return Math.abs(stop - now) <= PASSED * screen;
+    // The stop they are leaving lets them go.
+    if (onward && (stop - from) * way <= 2) return false;
+    const behind = onward ? PASSED * screen : 0;
+    return (
+      (stop - now) * way >= -behind && (stop - coasted) * way <= NEAR * screen
+    );
   });
-  return ahead.sort((a, b) => (a - b) * way).at(0) ?? near[0];
+  const [first] = near.sort((a, b) => (a - b) * way);
+  const inside = Math.min(Math.max(coasted, stops[0]), stops.at(-1)!);
+  return first ?? inside;
 }
 
 /**

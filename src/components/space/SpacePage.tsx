@@ -70,6 +70,8 @@ export function SpacePage({ locale, dict }: Props) {
   /** The stop the page is at, and the one the picture has reached. */
   const [aim, setAim] = useState(0);
   const [reached, setReached] = useState(0);
+  /** The last stop on the way so far. */
+  const [passed, setPassed] = useState(0);
   // After a quick scroll the picture is still flying: words over it would hide
   // what passes behind them.
   const stop = aim === reached ? aim : -1;
@@ -108,7 +110,9 @@ export function SpacePage({ locale, dict }: Props) {
       scene.current?.travel(progress, walk);
       // The corridor counts as a stop of its own.
       turnMoon(language.current!, (progress + walk) / 6);
-      setAim(stopAt(progress));
+      const at = stopAt(progress);
+      setAim(at);
+      setPassed(at < 0 ? Math.floor(progress) : at);
     };
     travel.current = scroll;
     const resize = () => {
@@ -326,7 +330,7 @@ export function SpacePage({ locale, dict }: Props) {
           here={stop === 5}
           onFocus={bring}
         />
-        <Onward stop={stop} words={space} />
+        <Onward passed={passed} hidden={stop === 0} words={space} />
       </div>
     </main>
   );

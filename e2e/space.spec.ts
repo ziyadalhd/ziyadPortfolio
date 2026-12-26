@@ -271,9 +271,7 @@ test("words wait for the picture after a quick way back", async ({ page }) => {
 
 test("resting near a stop glides to it, and open space is left alone", async ({
   page,
-  isMobile,
 }) => {
-  test.skip(isMobile, "On a phone every swipe ends at a stop.");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await open(page, "ar");
   const rest = (screens: number) =>
@@ -288,7 +286,7 @@ test("resting near a stop glides to it, and open space is left alone", async ({
   await page.waitForTimeout(1500);
   expect(await away()).toBeCloseTo(-1.2, 1);
   await rest(-0.5);
-  await expect.poll(away, { timeout: 5_000 }).toBeCloseTo(0, 2);
+  await expect.poll(away, { timeout: 5_000 }).toBeCloseTo(0, 3);
   const words = page.locator(".outside-words");
   await expect(words).toHaveCSS("opacity", "1", { timeout: 12_000 });
   // The words stay in place, and leaving the stop is not a fight.
@@ -363,7 +361,7 @@ test("the site opens in English, and the button turns it Arabic and back", async
   expect(errors).toEqual([]);
 });
 
-test("on a phone one swipe reaches the next stop, which names the one after", async ({
+test("on a phone the finger leads, and a stop draws the visitor in gently", async ({
   page,
   isMobile,
 }) => {
@@ -372,49 +370,57 @@ test("on a phone one swipe reaches the next stop, which names the one after", as
   await open(page, "en");
   await expect(page.locator(".swipe")).toBeInViewport({ ratio: 1 });
 
-  // Playwright has no swipe, so move a finger by hand: a third of a screen.
-  const swipe = (way: 1 | -1) =>
-    page.evaluate(async (way) => {
-      const journey = document.querySelector(".journey")!;
-      const touch = (type: string, clientY?: number) =>
-        journey.dispatchEvent(
-          Object.assign(new Event(type, { bubbles: true }), {
-            touches: clientY === undefined ? [] : [{ clientY }],
-          }),
-        );
-      const frame = () => new Promise(requestAnimationFrame);
-      const reach = innerHeight / 3;
-      touch("touchstart", 400);
-      for (let part = 0.1; part <= 1; part += 0.1) {
-        await frame();
-        touch("touchmove", 400 - way * reach * part);
-      }
-      touch("touchend");
-      // The slowest moment of the flight, but for its soft landing.
-      const trail: number[] = [];
-      while (trail.length < 40 || trail.at(-1) !== trail.at(-30)) {
-        await frame();
-        trail.push(journey.scrollTop);
-      }
-      const flight = trail.filter((at) => Math.abs(at - trail.at(-1)!) > 40);
-      return Math.min(
-        ...flight.slice(6).map((at, i) => Math.abs(at - flight[i])),
-      );
-    }, way);
-  // One movement: it must not stop on the way and set off again.
-  expect(await swipe(1)).toBeGreaterThan(10);
+  /**
+   * Playwright has no swipe, so move a finger by hand, in parts of a screen.
+   * Returns where the page comes to rest and its longest pause on the way.
+   */
+  const swipe = (reach: number, frames: number) =>
+    page.evaluate(
+      async ([reach, frames]) => {
+        const journey = document.querySelector(".journey")!;
+        const touch = (type: string, clientY?: number) =>
+          journey.dispatchEvent(
+            Object.assign(new Event(type, { bubbles: true }), {
+              touches: clientY === undefined ? [] : [{ clientY }],
+            }),
+          );
+        const frame = () => new Promise(requestAnimationFrame);
+        touch("touchstart", 400);
+        for (let i = 1; i <= frames; i++) {
+          await frame();
+          touch("touchmove", 400 - (reach * innerHeight * i) / frames);
+        }
+        touch("touchend");
+        const trail: number[] = [];
+        while (trail.length < 40 || trail.at(-1) !== trail.at(-30)) {
+          await frame();
+          trail.push(journey.scrollTop);
+        }
+        const end = trail.at(-1)!;
+        // It may slow down softly, but not stop and set off again.
+        const steps = trail.slice(1).map((at, i) => Math.abs(at - trail[i]));
+        const flight = steps.filter((_, i) => Math.abs(trail[i] - end) > 40);
+        return { end: end / innerHeight, slowest: Math.min(...flight) };
+      },
+      [reach, frames] as const,
+    );
+  const next = page.locator('.onward a[data-on="true"]');
+
+  // Slow: the visitor stays where they left off, and still knows the way.
+  expect((await swipe(0.4, 60)).end).toBeLessThan(0.8);
+  await expect(next).toHaveText("Next:Launch Site");
+  await expect(next).toBeInViewport({ ratio: 1 });
+  expect((await swipe(-0.4, 60)).end).toBeLessThan(0.2);
+
+  // Flicks carry further, up to the stop and never past it.
+  expect((await swipe(0.4, 10)).slowest).toBeGreaterThan(0.5);
+  const { end, slowest } = await swipe(0.6, 6);
+  expect(end).toBeCloseTo(2.5, 1);
+  expect(slowest).toBeGreaterThan(0.5);
   await expect(page.locator(".launch-words")).toHaveCSS("opacity", "1", {
     timeout: 8000,
   });
-  const next = page.locator('.onward a[data-on="true"]');
   await expect(next).toHaveText("Next:Experience Station");
-  await expect(next).toBeInViewport({ ratio: 1 });
-
-  await swipe(-1);
-  await expect(page.locator(".swipe")).toBeInViewport({ ratio: 1 });
-  await expect(next).toHaveCount(0);
-
-  await swipe(1);
   await next.click();
   await expect(page.locator(".outside-words")).toHaveCSS("opacity", "1", {
     timeout: 8000,

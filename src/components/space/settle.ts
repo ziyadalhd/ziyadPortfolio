@@ -36,17 +36,20 @@ export function drawnTo(
 }
 
 const QUICK = 6.5;
+/** On phones: a calm arrival, led by the finger. */
+const CALM = 3;
 
 /**
- * Glide to a stop when the visitor rests near it. On phones every swipe leads
- * to one, in a single movement. Returns the way to end it.
+ * Glide to a stop when the visitor rests near it; on phones as one movement
+ * with the swipe. Returns the way to end it.
  */
 export function settle(
   scroller: HTMLElement,
   stops: () => number[],
   swiping: boolean,
 ) {
-  const spring = new Spring(QUICK);
+  const quick = swiping ? CALM : QUICK;
+  const spring = new Spring(quick);
   let from = scroller.scrollTop;
   let held = false;
   let resting: ReturnType<typeof setTimeout>;
@@ -57,7 +60,7 @@ export function settle(
     clearTimeout(resting);
     let last = performance.now();
     // Any faster would carry it past the stop, and back.
-    const most = QUICK * Math.abs(to - scroller.scrollTop);
+    const most = quick * Math.abs(to - scroller.scrollTop);
     spring.set(scroller.scrollTop, clamp(speed, -most, most));
     const step = (now: number) => {
       // Something else moved the page: it is no longer ours to move.

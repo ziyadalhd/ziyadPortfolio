@@ -64,7 +64,7 @@ export class SpaceScene {
   private station?: Station;
   private orbit?: ProjectOrbit;
   private readonly assets: Assets;
-  private readonly visitor = new Traveller();
+  private readonly visitor: Traveller;
   private readonly small: boolean;
   private readonly sun = new SunLight();
   /** Where words are being read, as shares of the screen. */
@@ -86,6 +86,8 @@ export class SpaceScene {
   constructor(private readonly options: SceneOptions) {
     const { canvas } = options;
     this.small = Math.min(canvas.clientWidth, canvas.clientHeight) < 600;
+    // On a small screen the same flight looks faster.
+    this.visitor = new Traveller(this.small ? 0.5 : 1.1);
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,

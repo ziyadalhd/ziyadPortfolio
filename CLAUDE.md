@@ -84,9 +84,10 @@ Dictionary`, so a missing or misspelt key is a **compile error**.
 - The visitor moves, not the page: scrolling drives the camera through
   `travelled.ts`, and `settle.ts` glides to a stop when resting near one. Words
   wait until the picture has arrived (`aim` and `reached`).
-- On phones one swipe always ends at a stop in one movement (`swipe.ts`), and `Onward` names the
-  next one in a fixed place: with free scrolling, 10 of the 19 swipes a visit
-  took ended in wordless space, and visitors found it hard.
+- On phones the finger drives the journey and its speed goes into one calm glide
+  (`swipe.ts`): slow fingers stay in control, a stop near by draws the visitor
+  in, and none is flown past. The phone's own scrolling coasted to a halt and
+  then set off again. `Onward` names the next stop, also in open space.
 - On touch the document stands still and only `.journey` scrolls
   (`scroller.ts`): Safari on iOS 26 otherwise resizes the scene with its bar.
 - The corridor model holds exactly four screens, one for each entry of

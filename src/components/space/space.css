@@ -1145,6 +1145,7 @@ html:has(.closeup[open]),
     color: #a7aebb;
   }
   /* An open screen or planet has its own way back. */
+  .space[data-leaping="true"] .onward a,
   .journey:has([data-chosen="true"]) .onward a {
     opacity: 0;
     visibility: hidden;
