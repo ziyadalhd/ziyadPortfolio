@@ -36,26 +36,26 @@ export const education = {
 };
 
 export type Experience = {
-  id: "municipality" | "volunteering" | "flutter" | "python";
+  id: string;
   role: Localized;
-  place: Localized;
-  period: Localized;
-  hours?: Localized;
   detail: Localized;
+  place?: Localized;
+  period?: Localized;
+  hours?: Localized;
 };
 
-const internship: Experience = {
+const internship = {
   id: "municipality",
   role: { en: "Software Engineering Intern", ar: "متدرب هندسة برمجيات" },
   place: { en: "Holy Makkah Municipality", ar: "أمانة العاصمة المقدسة" },
   period: { en: "Jun 2026 - Dec 2026", ar: "يونيو 2026 - ديسمبر 2026" },
   detail: {
-    en: "Reviewed requirements (SRS) documents for municipal systems and turned them into clear user flows. Analysed a proposed platform and wrote its section of the business analysis document, defining the requirements for the development team.",
-    ar: "راجعت وثائق المتطلبات SRS للأنظمة البلدية وحوّلتها إلى مسارات استخدام واضحة. وحلّلت منصة مقترحة، وكتبت قسمها في وثيقة تحليل الأعمال لتحديد متطلباتها لفريق التطوير.",
+    en: "Rotated through 5 departments, rated Outstanding every month. Reviewed SRS documents, wrote business analysis for the inspection sector and the Certificates Platform, and built a task management system in Laravel.",
+    ar: "تنقّلت بين 5 إدارات، وحصلت على تقدير «ممتاز» كل شهر. راجعت وثائق المتطلبات SRS، وشاركت في تحليل أعمال قطاع الرقابة ومنصة الشهادات، وبنيت نظامًا لإدارة المهام باستخدام Laravel.",
   },
-};
+} satisfies Experience;
 
-const volunteering: Experience = {
+const volunteering = {
   id: "volunteering",
   role: { en: "Community Volunteer", ar: "متطوع مجتمعي" },
   place: {
@@ -65,24 +65,56 @@ const volunteering: Experience = {
   period: { en: "2024 - Present", ar: "2024 - حتى الآن" },
   hours: { en: "262+ hours", ar: "أكثر من 262 ساعة" },
   detail: {
-    en: "Completed 262+ verified hours supporting digital outreach and community initiatives aligned with Saudi Vision 2030.",
-    ar: "أنجزت أكثر من 262 ساعة تطوعية موثّقة في المبادرات المجتمعية والتوعية الرقمية ضمن مستهدفات رؤية السعودية 2030.",
+    en: "Verified hours in community initiatives and in organising events.",
+    ar: "ساعات موثّقة في المبادرات المجتمعية وتنظيم الفعاليات.",
   },
-};
+} satisfies Experience;
 
-export const trainings: Experience[] = [
+const degree = {
+  id: "degree",
+  role: education.degree,
+  place: education.university,
+  period: { en: education.period, ar: education.period },
+  detail: {
+    en: `${education.gpa.en}, graduating in 2027.`,
+    ar: `${education.gpa.ar}، والتخرج المتوقع في 2027.`,
+  },
+} satisfies Experience;
+
+export const kaust = {
+  id: "kaust",
+  role: { en: "AI Specialization", ar: "التخصص في الذكاء الاصطناعي" },
+  place: { en: "KAUST Academy", ar: "KAUST Academy" },
+  period: { en: "2026 - 2027", ar: "2026 - 2027" },
+  detail: {
+    en: "Completed Stage 1 (introduction to AI, Python and linear algebra), passed the exam and qualified for Stage 2.",
+    ar: "أكملت المرحلة الأولى (مقدمة في الذكاء الاصطناعي وPython والجبر الخطي)، واجتزت الاختبار وتأهلت للمرحلة الثانية.",
+  },
+} satisfies Experience;
+
+export const certificates = [
+  {
+    id: "agile",
+    role: { en: "KICKOFF Agile badge", ar: "شارة KICKOFF Agile" },
+    place: { en: "PMI", ar: "PMI" },
+    period: { en: "2026", ar: "2026" },
+    detail: {
+      en: "Fundamentals of agile project management.",
+      ar: "أساسيات إدارة المشاريع بمنهجية Agile.",
+    },
+  },
   {
     id: "flutter",
     role: {
-      en: "Flutter Application Development Bootcamp",
+      en: "Flutter Development Bootcamp",
       ar: "معسكر تطوير تطبيقات Flutter",
     },
     place: { en: "Hash Plus", ar: "Hash Plus" },
     period: { en: "2025", ar: "2025" },
     hours: { en: "30 hours", ar: "30 ساعة" },
     detail: {
-      en: "A 30-hour bootcamp in building apps with Flutter, the framework behind the front end of my graduation project, WASL.",
-      ar: "معسكر من 30 ساعة في بناء التطبيقات بإطار Flutter، وهو الإطار الذي بنيت به واجهة مشروع تخرجي وصل.",
+      en: "Building apps with Flutter, the framework behind Wasl.",
+      ar: "بناء التطبيقات بإطار Flutter الذي بنيت به واجهة وصل.",
     },
   },
   {
@@ -91,16 +123,16 @@ export const trainings: Experience[] = [
     place: { en: "Satr", ar: "سطر" },
     period: { en: "2023", ar: "2023" },
     detail: {
-      en: "An introductory course in programming with Python.",
+      en: "An introduction to programming with Python.",
       ar: "دورة تمهيدية في البرمجة بلغة Python.",
     },
   },
-];
+] satisfies Experience[];
 
-/** The screens inside the Experience Station, nearest first. */
-export const experiences = [internship, volunteering, ...trainings];
-
-const inOneLine = ({ role, place }: Experience): Localized => ({
+const inOneLine = ({
+  role,
+  place,
+}: Record<"role" | "place", Localized>): Localized => ({
   en: `${role.en} - ${place.en}`,
   ar: `${role.ar} - ${place.ar}`,
 });
@@ -207,10 +239,10 @@ export const projects: Project[] = [
     },
     kind: { en: "Product Platform", ar: "منصة رقمية" },
     period: { en: "2026", ar: "2026" },
-    status: "activeDevelopment",
+    status: "completed",
     summary: {
-      en: "An Arabic-first platform for running cultural events end to end: a public registration and booking front-end, and a protected admin console for attendance, waitlists and day-of operations.",
-      ar: "منصة عربية للتسجيل في الفعاليات الثقافية وحجزها، مع لوحة إدارة للحضور وقوائم الانتظار وتنظيم يوم الفعالية.",
+      en: "An Arabic-first platform for running cultural events end to end: a public registration and booking front-end, and a protected admin console for attendance, waitlists and day-of operations. Dozens of people used it.",
+      ar: "منصة عربية للتسجيل في الفعاليات الثقافية وحجزها، مع لوحة إدارة للحضور وقوائم الانتظار وتنظيم يوم الفعالية. استفاد منها عشرات الأشخاص.",
     },
     highlights: {
       en: [
@@ -236,8 +268,8 @@ export const projects: Project[] = [
         en: "Built registration, admin operations, access policies and notifications.",
       },
       outcome: {
-        ar: "منصة تجمع الحجز وإدارة الفعالية، وما زالت قيد التطوير.",
-        en: "A platform combining booking and event operations, still in development.",
+        ar: "منصة مكتملة استفاد منها عشرات الأشخاص، وكان مشرفها سعيدًا بالنتيجة.",
+        en: "A finished platform that dozens of people used, and its admin was very happy with the result.",
       },
       process: {
         ar: [
@@ -316,8 +348,8 @@ export const projects: Project[] = [
         en: "Designed and built the app, card rendering and draft storage, and ran it for the event.",
       },
       outcome: {
-        ar: "تطبيق استُخدم في حفل زفاف حقيقي، مع بطاقات عربية قابلة للحفظ.",
-        en: "An app used at a real wedding, producing downloadable Arabic greeting cards.",
+        ar: "تطبيق استُخدم في حفل زفاف حقيقي، وجمع أكثر من 50 تهنئة.",
+        en: "An app used at a real wedding, where it collected more than 50 greetings.",
       },
       process: {
         ar: [
@@ -391,8 +423,8 @@ export const projects: Project[] = [
         en: "Transport and housing are fragmented across platforms that do not fully address student needs around availability, cost and clear booking flows.",
       },
       role: {
-        ar: "حوّلت تصاميم Figma إلى شاشات Flutter، وربطتها بواجهات Spring Boot، وأدرت حالة التطبيق بـ Provider.",
-        en: "Turned Figma designs into Flutter screens, connected them to the Spring Boot API and managed app state with Provider.",
+        ar: "بنيت قرابة 30 شاشة Flutter من تصاميم Figma، وربطتها بواجهات Spring Boot، وأدرت حالة التطبيق بـ Provider.",
+        en: "Built about 30 Flutter screens from Figma designs, connected them to the Spring Boot API and managed app state with Provider.",
       },
       outcome: {
         ar: "مشروع تخرج جماعي للنقل والسكن الطلابي، اكتمل نهاية الفصل الثاني من العام الدراسي 2025–2026، ويشمل الحجز والدفع والمحفظة والتقييمات.",
@@ -511,27 +543,81 @@ export const galleryProjects = projects.toSorted(
 );
 
 export const skillCategories: {
-  key: "web" | "mobile" | "backend" | "data" | "quality" | "process";
+  key: "mobile" | "web" | "backend" | "analysis" | "tools" | "learning";
+  name: Localized;
+  /** Brand names and abbreviations - never translated. */
   techs: string[];
 }[] = [
   {
+    key: "mobile",
+    name: { en: "Mobile", ar: "الجوال" },
+    techs: ["Flutter", "Dart", "Provider", "GoRouter", "Swift", "SwiftUI"],
+  },
+  {
     key: "web",
+    name: { en: "Web", ar: "الويب" },
     techs: ["Next.js", "React", "TypeScript", "Tailwind CSS"],
   },
-  { key: "mobile", techs: ["Flutter", "Dart", "Swift", "SwiftUI"] },
-  { key: "backend", techs: ["Spring Boot", "Java", "Supabase", "REST APIs"] },
   {
-    key: "data",
-    techs: ["PostgreSQL", "Row Level Security", "SQL", "Firebase"],
-  },
-  { key: "quality", techs: ["pgTAP", "Vitest", "Playwright", "Git"] },
-  {
-    key: "process",
+    key: "backend",
+    name: { en: "Backend and data", ar: "الخلفية والبيانات" },
     techs: [
-      "Agile (Scrum)",
-      "Requirements Analysis",
-      "Process Mapping",
-      "System Design",
+      "Spring Boot",
+      "Java",
+      "Node.js",
+      "Laravel",
+      "REST APIs",
+      "Supabase",
+      "Firebase",
+      "PostgreSQL",
+      "SQL",
     ],
+  },
+  {
+    key: "analysis",
+    name: { en: "Analysis and process", ar: "التحليل والمنهجيات" },
+    techs: ["SRS", "UML", "ERD", "Agile (Scrum)", "SDLC"],
+  },
+  {
+    key: "tools",
+    name: { en: "Tools and testing", ar: "الأدوات والاختبار" },
+    techs: ["Git", "GitHub", "Figma", "Xcode", "Playwright", "pgTAP"],
+  },
+  {
+    key: "learning",
+    name: { en: "Learning now", ar: "أتعلّم الآن" },
+    techs: ["AI", "Python"],
+  },
+];
+
+/** The screens inside the Experience Station, nearest first. */
+export const stationScreens: {
+  id: "experience" | "study" | "certificates" | "skills";
+  name: Localized;
+  items: Experience[];
+}[] = [
+  {
+    id: "experience",
+    name: { en: "Experience", ar: "الخبرات" },
+    items: [internship, volunteering],
+  },
+  {
+    id: "study",
+    name: { en: "Study and Training", ar: "الدراسة والتدريب" },
+    items: [degree, kaust],
+  },
+  {
+    id: "certificates",
+    name: { en: "Certificates", ar: "الشهادات" },
+    items: certificates,
+  },
+  {
+    id: "skills",
+    name: { en: "Skills", ar: "المهارات" },
+    items: skillCategories.map(({ key, name, techs }) => ({
+      id: key,
+      role: name,
+      detail: { en: techs.join(", "), ar: techs.join("، ") },
+    })),
   },
 ];

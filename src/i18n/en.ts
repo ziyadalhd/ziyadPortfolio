@@ -63,6 +63,7 @@ export const en = {
     explore: "Explore Project",
     toOrbit: "Back to Orbit",
     signal: "Send a Signal",
+    signalLine: "Get in touch",
     mail: "Email",
     resume: "Résumé",
     twin: "Ask My Digital Twin",

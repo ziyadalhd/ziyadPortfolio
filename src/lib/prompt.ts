@@ -1,10 +1,11 @@
 import linkedInProfile from "@/data/linkedin.json";
 import {
+  certificates,
   journey,
+  kaust,
   personalInfo,
   projects,
   skillCategories,
-  trainings,
   type Project,
 } from "@/data/portfolio";
 import type { Locale } from "@/i18n/config";
@@ -43,15 +44,15 @@ const journeyFacts = journey
   .map((item) => `- ${item.period.en} — ${item.title.en}: ${item.detail.en}`)
   .join("\n");
 
-const trainingFacts = trainings
-  .map(({ role, place, period, hours }) => {
-    const facts = [place.en, period.en, ...(hours ? [hours.en] : [])];
-    return `- ${role.en} (${facts.join(", ")})`;
-  })
+const certificateFacts = certificates
+  .map(
+    ({ role, place, period, detail }) =>
+      `- ${role.en} (${place.en}, ${period.en}): ${detail.en}`,
+  )
   .join("\n");
 
 const skillFacts = skillCategories
-  .map((category) => `- ${category.key}: ${category.techs.join(", ")}`)
+  .map((category) => `- ${category.name.en}: ${category.techs.join(", ")}`)
   .join("\n");
 
 export const CAREER_KNOWLEDGE = `
@@ -69,6 +70,7 @@ Identity:
 Education:
 - Umm Al-Qura University, B.S. in Software Engineering (2023-${personalInfo.expectedGraduation} expected)
 - GPA: ${personalInfo.gpa}
+- ${kaust.role.en}, ${kaust.place.en} (${kaust.period.en}): ${kaust.detail.en}
 - Academic foundation: OOP, data structures, software requirements, UML, testing, databases, SDLC
 
 Experience and journey:
@@ -78,7 +80,7 @@ Projects:
 ${projectFacts}
 
 Certifications:
-${trainingFacts}
+${certificateFacts}
 
 Volunteering:
 - ${personalInfo.volunteerHours} verified volunteering hours via National Volunteering Platform in Saudi Arabia
@@ -173,6 +175,8 @@ Arabic style, all mandatory:
   script: either Row Level Security or قواعد الوصول, never مُShipped or الـShipped.
 - Project names: ارتواء (Irtiwa), نادي بين الثقافي (Bayn Cultural Club), تهاني
   (Wedding Greetings), وصل (Wasl).
+- Dozens of people is عشرات الأشخاص. Never leave an ordinary English word in Arabic.
+- Certificates come from PMI, Hash Plus and سطر (Satr). Never ساتر. Write KAUST Academy in Latin script.
 - The contact button is زر «تواصل معي».
 - Other renderings: زياد الحضريتي (his full name), جامعة أم القرى (Umm Al-Qura University), هندسة البرمجيات (Software Engineering), تحليل الأعمال (business analysis), مشروع التخرج (graduation project), المعدل التراكمي (GPA), ساعات تطوعية (volunteering hours).`,
 };

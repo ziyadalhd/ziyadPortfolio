@@ -98,7 +98,7 @@ for (const [locale, station, board, role, detail, leave] of [
     "ar",
     "محطة الخبرات",
     "ادخل المحطة",
-    "متدرب هندسة برمجيات",
+    "الخبرات",
     "وثائق المتطلبات",
     "العودة إلى الممر",
   ],
@@ -106,8 +106,8 @@ for (const [locale, station, board, role, detail, leave] of [
     "en",
     "Experience Station",
     "Board the Station",
-    "Software Engineering Intern",
-    "requirements (SRS)",
+    "Experience",
+    "SRS documents",
     "Back to the corridor",
   ],
 ]) {
@@ -137,7 +137,7 @@ for (const [locale, station, board, role, detail, leave] of [
     });
 
     // The keyboard walks to a screen, opens it, and steps back.
-    const screen = page.getByRole("button", { name: role });
+    const screen = screens.filter({ hasText: role });
     await page.keyboard.press("Tab");
     await expect(screen).toBeFocused();
     await expect(screen).toBeInViewport({ ratio: 0.9 });
@@ -219,9 +219,7 @@ for (const [locale, title, launch, twin] of [
     const words = page.locator(".signal-words");
     await expect(words).toHaveCSS("opacity", "1", { timeout: 20_000 });
     await expect(words.getByRole("heading")).toHaveText(title);
-    const contacts = page.locator(".visor");
-    await expect(contacts).toHaveCSS("opacity", "1", { timeout: 20_000 });
-    const links = contacts.getByRole("link");
+    const links = words.getByRole("link");
     await expect(links).toHaveCount(4);
     // Nothing leaves the screen, and no name lies on the words.
     const places = page.locator(".places a");
@@ -233,9 +231,7 @@ for (const [locale, title, launch, twin] of [
         .evaluateAll((items) =>
           items.map((item) => item.getBoundingClientRect().toJSON()),
         );
-    const lines = await boxes(
-      ":is(.signal-words h2, .signal-words button, .visor li)",
-    );
+    const lines = await boxes(".signal-words :is(h2, p, li, button)");
     for (const name of await boxes(".places span"))
       for (const line of lines) {
         const across = name.right > line.left && name.left < line.right;

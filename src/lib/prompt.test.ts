@@ -32,10 +32,15 @@ describe("buildSystemPrompt", () => {
 
   it("names the project in its own status, so none borrows another's", () => {
     expect(CAREER_KNOWLEDGE).toContain(
-      "Status: Bayn Cultural Club is still in development",
+      "Status: Bayn Cultural Club is finished.",
     );
     expect(CAREER_KNOWLEDGE).toContain("Status: Wasl is finished.");
     expect(CAREER_KNOWLEDGE.match(/real wedding\./g)).toHaveLength(1);
+  });
+
+  it("knows the newest study and certificates", () => {
+    expect(CAREER_KNOWLEDGE).toContain("KAUST Academy");
+    expect(CAREER_KNOWLEDGE).toContain("KICKOFF Agile");
   });
 
   it("keeps private contact details out of the text sent to the model", () => {

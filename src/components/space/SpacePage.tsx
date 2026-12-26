@@ -79,7 +79,6 @@ export function SpacePage({ locale, dict }: Props) {
   const signal = useRef<HTMLDivElement>(null);
   const screens = useRef<HTMLButtonElement[]>([]);
   const planets = useRef<HTMLButtonElement[]>([]);
-  const contacts = useRef<HTMLUListElement>(null);
   const language = useRef<HTMLAnchorElement>(null);
   const travel = useRef<() => void>(undefined);
   const lit = touched || pointed;
@@ -143,7 +142,6 @@ export function SpacePage({ locale, dict }: Props) {
           sky: sky.current!,
           screens: screens.current,
           planets: planets.current,
-          contacts: contacts.current!,
           onReady: () => setReady(true),
           onStop: setReached,
         });
@@ -310,7 +308,6 @@ export function SpacePage({ locale, dict }: Props) {
         />
         <SendSignal
           ref={signal}
-          contacts={contacts}
           dict={dict}
           here={stop === 5}
           onFocus={bring}

@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 
-import { experiences, type Experience } from "@/data/portfolio";
+import { stationScreens, type Experience } from "@/data/portfolio";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/types";
 import { scrollerOf } from "./scroller";
@@ -17,25 +17,27 @@ type Props = {
   children: ReactNode;
 };
 
-const when = ({ period, hours }: Experience, locale: Locale) =>
-  [period, hours]
-    .flatMap((part) => (part ? [part[locale]] : []))
+/** Where and when, on one line. Each part is isolated, so that a Latin name
+    does not pull the number of an Arabic part to its side. */
+const about = ({ place, period, hours }: Experience, locale: Locale) =>
+  [place, period, hours]
+    .flatMap((part) => (part ? [`\u2068${part[locale]}\u2069`] : []))
     .join(locale === "ar" ? "، " : ", ");
 
-/** The corridor: one screen for each experience, and each can come closer. */
+/** The corridor: one screen for each subject, and each can come closer. */
 export function StationInside(props: Props) {
   const { ref, screens, locale, words, here, onChoose, children } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
-  const chosen = experiences[index];
+  const chosen = stationScreens[index];
 
   /** The keyboard may reach a screen before the journey does. */
   const reach = (i: number) => {
     const { offsetTop, offsetHeight } = ref.current!;
     const scroller = scrollerOf(ref.current!.closest(".journey")!);
     const way = offsetHeight - scroller.clientHeight;
-    const walk = (i + 1) / experiences.length;
+    const walk = (i + 1) / stationScreens.length;
     scroller.scrollTo({ top: offsetTop + walk * way });
   };
   const choose = (i: number) => {
@@ -59,8 +61,8 @@ export function StationInside(props: Props) {
       <div ref={ref} id="station-inside" className="stretch" />
       <div className="hold">
         <ul className="screens">
-          {experiences.map((item, i) => (
-            <li key={item.id}>
+          {stationScreens.map(({ id, name, items }, i) => (
+            <li key={id}>
               <button
                 ref={(button) => {
                   if (button) screens.current[i] = button;
@@ -74,9 +76,10 @@ export function StationInside(props: Props) {
                   if (target.matches(":focus-visible")) reach(i);
                 }}
               >
-                <b>{item.role[locale]}</b>
-                <span>{item.place[locale]}</span>
-                <span>{when(item, locale)}</span>
+                <b>{name[locale]}</b>
+                {items.slice(0, 3).map((item) => (
+                  <span key={item.id}>{(item.place ?? item.role)[locale]}</span>
+                ))}
               </button>
             </li>
           ))}
@@ -95,10 +98,18 @@ export function StationInside(props: Props) {
           if (event.target === dialog.current) dialog.current.close();
         }}
       >
-        <h3 id="closeup-title">{chosen.role[locale]}</h3>
-        <p>{chosen.place[locale]}</p>
-        <p className="closeup-when">{when(chosen, locale)}</p>
-        <p className="closeup-detail">{chosen.detail[locale]}</p>
+        <h3 id="closeup-title">{chosen.name[locale]}</h3>
+        <ul data-subject={chosen.id}>
+          {chosen.items.map((item) => (
+            <li key={item.id}>
+              <h4>{item.role[locale]}</h4>
+              {item.place && (
+                <p className="closeup-about">{about(item, locale)}</p>
+              )}
+              <p>{item.detail[locale]}</p>
+            </li>
+          ))}
+        </ul>
         <button
           type="button"
           className="pill"

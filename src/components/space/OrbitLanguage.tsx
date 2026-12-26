@@ -1,3 +1,4 @@
+import { IconLanguage } from "@tabler/icons-react";
 import type { RefObject } from "react";
 
 import type { Locale } from "@/i18n/config";
@@ -7,8 +8,6 @@ type Props = {
   other: Locale;
   label: string;
 };
-
-const SHORT: Record<Locale, string> = { ar: "ع", en: "EN" };
 
 /** Turn the moon to how much of the journey is done, from 0 to 1. */
 export function turnMoon(link: HTMLAnchorElement, done: number) {
@@ -28,7 +27,7 @@ export function OrbitLanguage({ ref, other, label }: Props) {
       lang={other}
       aria-label={label}
     >
-      <svg viewBox="0 0 46 46" aria-hidden="true">
+      <svg className="space-ring" viewBox="0 0 46 46" aria-hidden="true">
         <circle cx="23" cy="23" r="21" />
         <circle cx="23" cy="23" r="21" pathLength="1" data-turns="path" />
         <g data-turns="moon">
@@ -36,7 +35,7 @@ export function OrbitLanguage({ ref, other, label }: Props) {
           <circle cx="23" cy="2" r="3.6" />
         </g>
       </svg>
-      {SHORT[other]}
+      <IconLanguage size={24} stroke={1.5} aria-hidden="true" />
     </a>
   );
 }

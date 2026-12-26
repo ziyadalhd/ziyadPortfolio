@@ -63,6 +63,7 @@ export const ar: Dictionary = {
     explore: "استكشف المشروع",
     toOrbit: "العودة إلى المدار",
     signal: "أرسل إشارة",
+    signalLine: "تواصل معي",
     mail: "البريد",
     resume: "السيرة",
     twin: "اسأل توأمي الرقمي",
