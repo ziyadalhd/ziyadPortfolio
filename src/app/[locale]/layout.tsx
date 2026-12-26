@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Archivo, IBM_Plex_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 
-import { arabic, arabicDisplay, arabicText } from "@/app/fonts/arabic";
+import { plexSans } from "@/app/fonts/plex";
 import { SiteChrome } from "@/components/portfolio/SiteChrome";
 import {
   LOCALE_DIR,
@@ -12,7 +12,7 @@ import {
   type Locale,
 } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
-import { SITE_URL } from "@/lib/site";
+import { shareImage, SITE_URL } from "@/lib/site";
 import { THEME_BOOT_SCRIPT, THEME_COLORS } from "@/lib/theme";
 
 import "../globals.css";
@@ -20,14 +20,6 @@ import "../globals.css";
 const archivo = Archivo({
   subsets: ["latin"],
   variable: "--font-archivo",
-  display: "swap",
-});
-
-/** The space page in both languages: this family's Latin is IBM Plex Sans. */
-const plexSans = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic", "latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-plex-sans",
   display: "swap",
 });
 
@@ -65,6 +57,7 @@ export async function generateMetadata({
       description: ogDescription,
       url: `/${locale}`,
       siteName: "Ziyad Alhdriti",
+      images: shareImage(locale),
       type: "website",
       locale: LOCALE_OG[locale],
       alternateLocale: LOCALES.filter((l) => l !== locale).map(
@@ -72,7 +65,7 @@ export async function generateMetadata({
       ),
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title,
       description: ogDescription,
     },
@@ -115,7 +108,7 @@ export default async function LocaleLayout({
       // data-theme is set by the beforeInteractive script below, before
       // React hydrates, so the server markup never has it — expected.
       suppressHydrationWarning
-      className={`${archivo.variable} ${plexMono.variable} ${plexSans.variable} ${arabic.variable} ${arabicDisplay.variable} ${arabicText.variable}`}
+      className={`${archivo.variable} ${plexMono.variable} ${plexSans.variable}`}
     >
       <head>
         <script

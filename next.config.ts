@@ -34,6 +34,17 @@ const nextConfig: NextConfig = {
     globalNotFound: true,
   },
 
+  // Links to the trial pages, from before the journey became the homepage.
+  async redirects() {
+    return [
+      {
+        source: "/:locale(ar|en)/preview/:page",
+        destination: "/:locale",
+        permanent: true,
+      },
+    ];
+  },
+
   async headers() {
     return [
       {

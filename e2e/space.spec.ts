@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function open(page: Page, locale: string) {
-  await page.goto(`/${locale}/preview/space`);
+  await page.goto(`/${locale}`);
   await expect(page.locator(".space-stage")).toHaveAttribute(
     "data-ready",
     "true",
@@ -314,7 +314,7 @@ test("the words stay without WebGL", async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  await page.goto("/ar/preview/space");
+  await page.goto("/ar");
   await expect(page.locator("h1")).toBeInViewport();
   await expect(page.locator(".galaxy")).toBeVisible();
   // The experiences become a plain list that still opens.
@@ -324,4 +324,23 @@ test("the words stay without WebGL", async ({ page }) => {
   // And so do the projects.
   await page.locator(".planet").first().click();
   await expect(page.getByRole("dialog")).toContainText("SwiftUI");
+});
+
+test("links to the old trial page lead to the homepage", async ({ page }) => {
+  await page.goto("/ar/preview/space#project-orbit");
+  await expect(page).toHaveURL(/\/ar#project-orbit$/);
+  await expect(page.locator(".orbit-words h2")).toBeInViewport();
+});
+
+test("the homepage keeps its black bar in either theme", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("ziyad-spec-theme", "light"),
+  );
+  await page.goto("/en");
+  const bar = page.locator('meta[name="theme-color"]');
+  await expect(bar).toHaveCount(1);
+  await expect(bar).toHaveAttribute("content", "#000000");
+  const share = page.locator('meta[property="og:image"]');
+  const image = new URL((await share.getAttribute("content"))!);
+  expect((await page.request.get(image.pathname)).status()).toBe(200);
 });

@@ -1,3 +1,5 @@
+import type { Locale } from "@/i18n/config";
+
 /**
  * Canonical public origin, used for metadataBase, sitemap, robots and JSON-LD.
  *
@@ -15,3 +17,10 @@ function resolveSiteUrl(): string {
 }
 
 export const SITE_URL = resolveSiteUrl();
+
+/** The journey's first screen, for links shared elsewhere. */
+export const shareImage = (locale: Locale) => ({
+  url: `/space/share-${locale}.jpg`,
+  width: 1200,
+  height: 630,
+});

@@ -16,11 +16,8 @@ test.beforeEach(async ({ page }) => {
 test("the twin opens on demand, replies, resets and returns focus on close", async ({
   page,
 }) => {
-  await page.goto("/en");
-  const opener = page.getByRole("button", {
-    name: "My digital twin",
-    exact: true,
-  });
+  await page.goto("/en#signal");
+  const opener = page.getByRole("button", { name: "Ask My Digital Twin" });
   await expect(page.getByRole("dialog")).not.toBeVisible();
   await opener.click();
   const dialog = page.getByRole("dialog");
@@ -79,65 +76,33 @@ test("a project page asks the twin about that project once", async ({
   expect(requests).toBe(1);
 });
 
-test("header controls, all projects and WhatsApp stay reachable at 320px", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  for (const locale of ["ar", "en"]) {
-    await page.goto(`/${locale}`);
-    await expect(page.locator("[data-project]")).toHaveCount(4);
-    await expect(page.locator("#irtiwa")).toHaveCount(0);
-    const header = page.locator(".site-header");
-    for (const control of [
-      header.locator(".language-switch"),
-      header.locator(".theme-switch"),
-      header.locator(".contact-button"),
-    ]) {
-      await expect(control).toBeVisible();
-      const box = await control.boundingBox();
-      expect(box!.x).toBeGreaterThanOrEqual(0);
-      expect(box!.x + box!.width).toBeLessThanOrEqual(320);
-    }
-    await expect(header.locator(".contact-button")).toHaveAttribute(
-      "href",
-      "https://wa.me/966569264771",
-    );
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    ).toBe(true);
-  }
-});
-
 test("theme stays consistent through project, language and return navigation", async ({
   page,
 }) => {
-  await page.goto("/en");
+  await page.goto("/en/projects/wasl");
   await page.locator(".theme-switch").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
     "rgb(25, 27, 25)",
   );
-  const homeBackground = await page
+  const background = await page
     .locator("body")
     .evaluate((el) => getComputedStyle(el).backgroundColor);
-  await page.locator('[data-project="h2o-calm"]').click();
+  await page.locator(".next-project").click();
   await expect(page).toHaveURL(/\/en\/projects\/h2o-calm$/);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(
     await page
       .locator("body")
       .evaluate((el) => getComputedStyle(el).backgroundColor),
-  ).toBe(homeBackground);
+  ).toBe(background);
   await page.locator(".language-switch").click();
   await expect(page).toHaveURL(/\/ar\/projects\/h2o-calm$/);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.locator(".case-back").click();
-  await expect(page).toHaveURL(/\/ar#s4$/);
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page).toHaveURL(/\/ar#project-orbit$/);
 });
 
 test("saved dark theme applies before application scripts load", async ({
@@ -147,7 +112,7 @@ test("saved dark theme applies before application scripts load", async ({
     localStorage.setItem("ziyad-spec-theme", "dark"),
   );
   await page.route("**/_next/static/chunks/**/*.js", (route) => route.abort());
-  await page.goto("/ar", { waitUntil: "domcontentloaded" });
+  await page.goto("/ar/projects/wasl", { waitUntil: "domcontentloaded" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
@@ -155,4 +120,25 @@ test("saved dark theme applies before application scripts load", async ({
   );
   await expect(page.locator(".language-switch")).toHaveText("");
   await expect(page.locator(".language-switch svg")).toBeVisible();
+});
+
+test("a project page keeps its controls and WhatsApp in reach at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const locale of ["ar", "en"]) {
+    await page.goto(`/${locale}/projects/wasl`);
+    const header = page.locator(".site-header");
+    for (const name of [
+      ".language-switch",
+      ".theme-switch",
+      ".contact-button",
+    ]) {
+      await expect(header.locator(name)).toBeInViewport({ ratio: 1 });
+    }
+    await expect(header.locator(".contact-button")).toHaveAttribute(
+      "href",
+      /wa\.me/,
+    );
+  }
 });

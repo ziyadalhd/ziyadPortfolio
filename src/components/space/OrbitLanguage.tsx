@@ -22,7 +22,7 @@ export function OrbitLanguage({ ref, other, label }: Props) {
     <a
       ref={ref}
       className="space-language"
-      href={`/${other}/preview/space`}
+      href={`/${other}`}
       hrefLang={other}
       lang={other}
       aria-label={label}

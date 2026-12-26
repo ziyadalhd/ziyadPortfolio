@@ -77,8 +77,7 @@ test("reduced motion shows a complete compact scene and returns to all projects"
       ),
     ).toBe(true);
     await page.locator(".case-back").click();
-    await expect(page).toHaveURL(new RegExp(`/${locale}#s4$`));
-    await expect(page.locator("[data-project]")).toHaveCount(4);
-    await expect(page.locator("#irtiwa")).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/${locale}#project-orbit$`));
+    await expect(page.locator(".planet")).toHaveCount(4);
   }
 });

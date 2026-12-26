@@ -1,45 +1,34 @@
 # Ziyad Portfolio
 
-Arabic-first, bilingual portfolio presenting my mobile and web projects, with project case studies and a Digital Twin chat.
+Arabic-first, bilingual portfolio built with Next.js, React and three.js. The homepage is a journey through space: the launch site, the experience station, the project orbit and a signal to answer it. Every project also has its own page, and a Digital Twin answers on demand.
 
-[View portfolio](https://ziyad-portfolio-six.vercel.app) · [LinkedIn](https://www.linkedin.com/in/ziyad-alhdriti/)
-
-## Highlights
-
-- Arabic and English experiences at `/ar` and `/en`, with RTL/LTR layouts.
-- Case studies for Irtiwa, Wasl, نادي بَيْن الثقافي, and Wedding Greetings.
-- Digital Twin chat through OpenRouter, with request validation, timeouts, and rate limiting.
-- Responsive interfaces and light/dark themes.
-
-## Stack
-
-Next.js App Router, React, TypeScript, Tailwind CSS, OpenRouter, Vitest, and Playwright. Installed versions are recorded in `package.json` and `package-lock.json`.
-
-## Run locally
-
-Use a Node.js version supported by `package.json`: `^20.19.0`, `^22.13.0`, or `>=24.0.0`.
+## Local development
 
 ```bash
-npm ci
-cp .env.example .env.local
+npm install
+cp .env.example .env
 npm run dev
 ```
 
-Open `http://localhost:3000`. Set `OPENROUTER_API_KEY` for chat and `NEXT_PUBLIC_SITE_URL` to the public origin for deployment metadata. `OPENROUTER_MODEL` optionally overrides the model; the default is defined in `src/lib/openrouter.ts`.
+Use Node.js `^20.19.0`, `^22.13.0`, or `>=24.0.0`.
+
+- `OPENROUTER_API_KEY`: required for Digital Twin replies.
+- `OPENROUTER_MODEL`: optional model override; defaults are in `src/lib/openrouter.ts`.
+- `NEXT_PUBLIC_SITE_URL`: production origin for canonical URLs, sitemap and metadata.
 
 ## Checks
 
-```bash
-npm run lint
-npm test
-npm run build
-npm run format:check
-```
+`npm run build`, `npm run lint`, `npm run test`, `npm run test:e2e`, `npm run format:check`.
 
-`npm run test:e2e` builds the application and runs Playwright. These are verification commands, not a claim that the current checkout has passed them.
+## Source
 
-## Deployment and content
+- `src/data/portfolio.ts`: project and career facts shared with the twin.
+- `src/components/space`: the homepage; `scene` holds the three.js part.
+- `src/components/portfolio`: frame of the project pages, chat dialog and project artwork.
+- `src/app/[locale]/projects/[slug]/page.tsx`: project pages.
+- `src/components/spec/IrtiwaShowcase.tsx`: reversible scroll animation using original app contours.
+- `src/i18n`: Arabic and English copy.
 
-Deploy on Vercel with the environment variables from `.env.example`. Verify `/robots.txt` and `/sitemap.xml` after deployment. Project and profile content lives under `src/data`.
+Project graphics use original local assets; see `public/projects/README.md`. The 3D models come from `blender`; see `public/space/README.md`.
 
-The downloadable resume is `public/ziyad-jaber-alhdriti-cv.pdf`. Preserve its phone-free public version when replacing it. Review its content separately when education, projects, or experience change.
+The public résumé at `public/ziyad-jaber-alhdriti-cv.pdf` is the phone-free version. Preserve that when replacing it.

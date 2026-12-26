@@ -97,41 +97,10 @@ export const en = {
     },
     hero: {
       name: "Ziyad Alhdriti",
-      shortName: "Ziyad",
       firstName: "Ziyad",
-      lastName: "Alhdriti",
-      intro: "I understand ideas and build experiences",
-      introLead: "I understand ideas",
-      introStrong: "and build experiences",
-      role: "Web & mobile developer",
-      explore: "Explore projects",
-      sceneDescription:
-        "An artistic composite inspired by archival photographs of Makkah, the Holy Mosque and rawashin, with a digital color treatment.",
-      sceneCaption:
-        "Old Makkah, an artistic composite with a digital treatment",
-      note: "For web and mobile, from the first idea to an app that feels easy to use.",
       available: "Open to opportunities",
-      showcase: "Quick introduction",
-      showcasePause: "Pause the introduction",
-      showcasePlay: "Play the introduction",
-      location: "Makkah, Saudi Arabia",
-    },
-    s1: {
-      heading: "About",
-      intro: "From understanding the idea to building the experience",
-      body: "I study Software Engineering at Umm Al-Qura University and build mobile apps with Flutter and SwiftUI, and web apps with Next.js. I start from the requirements, then build the screens and connect them to data.",
-    },
-    s2: {
-      heading: "Education & experience",
-    },
-    s3: {
-      heading: "Tools I work with",
     },
     s4: {
-      heading: "Projects",
-      displayHeading: "Projects I built or helped build",
-      eyebrow: "Projects I build and contribute to",
-      details: "Explore project",
       back: "All projects",
       navigation: "Project navigation",
       problem: "The idea",
@@ -160,7 +129,6 @@ export const en = {
         name: "Irtiwa",
         tagline: "Every sip, a little closer.",
         scroll: "Scroll to fill the cup",
-        details: "Meet the app",
         artworkLabel:
           "The original Irtiwa bottle and cup, pouring water as you scroll.",
         screenLabel: "The bottle tracking screen in Irtiwa",
@@ -170,26 +138,15 @@ export const en = {
       },
     },
     s5: {
-      heading: "Résumé",
-      pageCount: "One page",
-      previewAlt: "Preview of Ziyad Alhdriti’s résumé",
-      annexTitle: "My experience, on one page",
-      annexBody: "Education and experience, in one file.",
       annexView: "View résumé",
-      annexDownload: "Download PDF",
-      annexClose: "Close",
-      annexOpenTab: "Open in a new tab",
     },
     s6: {
-      title: "Digital twin",
       open: "My digital twin",
       close: "Close chat",
     },
     s7: {
       heading: "Start a conversation",
-      headline: "An idea in mind?\nLet’s make it happen.",
       contact: "Let’s talk",
-      whatsapp: "Talk on WhatsApp",
       emailLabel: "Email",
     },
     footer: {

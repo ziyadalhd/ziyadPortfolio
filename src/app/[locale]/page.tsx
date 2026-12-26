@@ -1,9 +1,13 @@
+import type { Viewport } from "next";
 import { notFound } from "next/navigation";
 
-import { SpecPage } from "@/components/spec/SpecPage";
+import { SpacePage } from "@/components/space/SpacePage";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { personSchema } from "@/lib/person-schema";
+
+/** Space is black in either theme. */
+export const viewport: Viewport = { themeColor: "#000000" };
 
 export default async function Home({
   params,
@@ -25,7 +29,7 @@ export default async function Home({
           __html: JSON.stringify(personSchema(locale, dict.meta.description)),
         }}
       />
-      <SpecPage locale={locale} dict={dict} />
+      <SpacePage locale={locale} dict={dict} />
     </>
   );
 }

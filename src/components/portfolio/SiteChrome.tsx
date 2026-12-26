@@ -35,7 +35,7 @@ export function SiteChrome({
 }) {
   const path = usePathname();
   // The space journey brings its own menu and ending.
-  const journey = path.endsWith("/preview/space");
+  const journey = path === `/${locale}`;
   const dialog = useRef<HTMLDialogElement>(null);
   const s = dict.spec;
   const otherLocale = locale === "ar" ? "en" : "ar";
@@ -93,14 +93,14 @@ export function SiteChrome({
             </a>
             <nav className="site-nav" aria-label={s.navigation}>
               <a
-                href={`/${locale}#s4`}
+                href={`/${locale}#project-orbit`}
                 aria-current={
                   path.includes("/projects/") ? "location" : undefined
                 }
               >
-                {s.s4.heading}
+                {dict.space.orbit}
               </a>
-              <a href={`/${locale}#about`}>{s.s1.heading}</a>
+              <a href={`/${locale}#station`}>{dict.space.station}</a>
             </nav>
             <div className="site-tools">
               <a
@@ -158,12 +158,12 @@ export function SiteChrome({
                 {s.s7.contact}
                 <Icon name="arrow" />
               </a>
-              {path !== `/${locale}` && <TwinTrigger label={s.s6.open} />}
+              <TwinTrigger label={s.s6.open} />
             </div>
             <nav className="footer-navigation" aria-label={s.navigation}>
               <h3>{s.footer.navigation}</h3>
-              <a href={`/${locale}#s4`}>{s.s4.heading}</a>
-              <a href={`/${locale}#about`}>{s.s1.heading}</a>
+              <a href={`/${locale}#project-orbit`}>{dict.space.orbit}</a>
+              <a href={`/${locale}#station`}>{dict.space.station}</a>
               <a
                 href={personalInfo.resume}
                 target="_blank"

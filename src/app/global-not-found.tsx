@@ -1,6 +1,6 @@
 import { Archivo, IBM_Plex_Mono, Source_Serif_4 } from "next/font/google";
 
-import { arabic, arabicDisplay, arabicText } from "@/app/fonts/arabic";
+import { plexSans } from "@/app/fonts/plex";
 import { DEFAULT_LOCALE, LOCALE_DIR } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
@@ -40,7 +40,7 @@ export default function GlobalNotFound() {
       lang={DEFAULT_LOCALE}
       dir={LOCALE_DIR[DEFAULT_LOCALE]}
       suppressHydrationWarning
-      className={`${archivo.variable} ${sourceSerif.variable} ${plexMono.variable} ${arabic.variable} ${arabicDisplay.variable} ${arabicText.variable}`}
+      className={`${archivo.variable} ${sourceSerif.variable} ${plexMono.variable} ${plexSans.variable}`}
     >
       <body>
         <Script id="boot" strategy="beforeInteractive">

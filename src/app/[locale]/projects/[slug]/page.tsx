@@ -11,6 +11,7 @@ import { waslScreens } from "@/data/wasl-artwork";
 import { galleryProjects, personalInfo, projects } from "@/data/portfolio";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
+import { shareImage } from "@/lib/site";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
@@ -38,8 +39,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         "x-default": `/ar${path}`,
       },
     },
-    openGraph: { title, description, url: `/${locale}${path}` },
-    twitter: { card: "summary", title, description },
+    openGraph: {
+      title,
+      description,
+      url: `/${locale}${path}`,
+      images: shareImage(locale),
+    },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
@@ -63,7 +69,7 @@ export default async function ProjectPage({ params }: Props) {
   return (
     <main id="main-content" className="case-study page-width">
       <nav className="case-nav" aria-label={content.navigation}>
-        <a className="case-back" href={`/${locale}#s4`}>
+        <a className="case-back" href={`/${locale}#project-orbit`}>
           <Icon name="back" className="back-arrow" />
           {content.back}
         </a>
