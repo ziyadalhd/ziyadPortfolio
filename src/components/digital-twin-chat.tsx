@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useParams } from "next/navigation";
 import {
   FormEvent,
   KeyboardEvent,
@@ -12,7 +12,7 @@ import {
 } from "react";
 
 import type { ChatMessage } from "@/types/chat";
-import type { Locale } from "@/i18n/config";
+import { localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/types";
 import {
   MAX_HISTORY_MESSAGES,
@@ -110,11 +110,11 @@ const MessageBubble = memo(function MessageBubble({
   locale: Locale;
   streaming: boolean;
 }) {
-  const path = usePathname();
+  const { slug: current } = useParams<{ slug?: string }>() ?? {};
   const projects =
     message.role === "assistant" && !message.isSeed && !streaming
       ? findMentionedProjects(message.content).filter(
-          ({ slug }) => !path?.endsWith(`/projects/${slug}`),
+          ({ slug }) => slug !== current,
         )
       : [];
   return (
@@ -130,7 +130,10 @@ const MessageBubble = memo(function MessageBubble({
       {projects.length > 0 ? (
         <div className="twin-links">
           {projects.map((project) => (
-            <a key={project.slug} href={`/${locale}/projects/${project.slug}`}>
+            <a
+              key={project.slug}
+              href={localePath(locale, `/projects/${project.slug}`)}
+            >
               {project.name[locale]}
               <Icon name="arrow" />
             </a>

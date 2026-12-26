@@ -1,6 +1,6 @@
 export const en = {
   meta: {
-    title: "Ziyad Alhdriti | Software Engineer",
+    title: "Ziyad Alhdriti",
     description:
       "Portfolio of Ziyad Alhdriti, Software Engineering student and full-stack and mobile application engineer in Makkah, Saudi Arabia.",
     ogDescription:

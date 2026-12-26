@@ -106,7 +106,7 @@ describe("DigitalTwinChat", () => {
 
     expect(await screen.findByRole("link", { name: "Wasl" })).toHaveAttribute(
       "href",
-      "/en/projects/wasl",
+      "/projects/wasl",
     );
   });
 

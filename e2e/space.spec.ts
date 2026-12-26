@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function open(page: Page, locale: string) {
-  await page.goto(`/${locale}`);
+  await page.goto(locale === "ar" ? "/?lang=ar" : "/");
   await expect(page.locator(".space-stage")).toHaveAttribute(
     "data-ready",
     "true",
@@ -314,7 +314,7 @@ test("the words stay without WebGL", async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  await page.goto("/ar");
+  await page.goto("/?lang=ar");
   await expect(page.locator("h1")).toBeInViewport();
   await expect(page.locator(".galaxy")).toBeVisible();
   // The experiences become a plain list that still opens.
@@ -328,7 +328,7 @@ test("the words stay without WebGL", async ({ page }) => {
 
 test("links to the old trial page lead to the homepage", async ({ page }) => {
   await page.goto("/ar/preview/space#project-orbit");
-  await expect(page).toHaveURL(/\/ar#project-orbit$/);
+  await expect(page).toHaveURL(/\/\?lang=ar#project-orbit$/);
   await expect(page.locator(".orbit-words h2")).toBeInViewport();
 });
 
@@ -336,11 +336,27 @@ test("the homepage keeps its black bar in either theme", async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem("ziyad-spec-theme", "light"),
   );
-  await page.goto("/en");
+  await page.goto("/");
   const bar = page.locator('meta[name="theme-color"]');
   await expect(bar).toHaveCount(1);
   await expect(bar).toHaveAttribute("content", "#000000");
   const share = page.locator('meta[property="og:image"]');
   const image = new URL((await share.getAttribute("content"))!);
   expect((await page.request.get(image.pathname)).status()).toBe(200);
+});
+
+test("the site opens in English, and the button turns it Arabic and back", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await page.locator(".space-language").click();
+  await expect(page).toHaveURL(/:\d+\/\?lang=ar$/);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await page.locator(".space-language").click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  expect(errors).toEqual([]);
 });

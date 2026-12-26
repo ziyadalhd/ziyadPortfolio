@@ -1,12 +1,14 @@
 import { expect, test } from "@playwright/test";
 
+import { localePath } from "../src/i18n/config";
+
 for (const locale of ["ar", "en"] as const) {
   test(`a case study opens its details, changes language and leads back in ${locale}`, async ({
     page,
   }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(`/${locale}/projects/bayn`);
+    await page.goto(localePath(locale, "/projects/bayn"));
     await expect(page.locator("html")).toHaveAttribute(
       "dir",
       locale === "ar" ? "rtl" : "ltr",
@@ -16,7 +18,9 @@ for (const locale of ["ar", "en"] as const) {
     await expect(page.locator("main")).toContainText("pgTAP");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
-      new RegExp(`/${locale}/projects/bayn$`),
+      new RegExp(
+        `${localePath(locale, "/projects/bayn").replace("?", "\\?")}$`,
+      ),
     );
     const family = await page
       .locator("h1")
@@ -24,9 +28,9 @@ for (const locale of ["ar", "en"] as const) {
     if (locale === "ar") expect(family).toContain("Plex");
     const other = locale === "ar" ? "en" : "ar";
     await page.locator(`.language-switch[hreflang="${other}"]`).click();
-    await expect(page).toHaveURL(new RegExp(`/${other}/projects/bayn$`));
+    await expect(page).toHaveURL(localePath(other, "/projects/bayn"));
     await page.locator(".case-back").click();
-    await expect(page).toHaveURL(new RegExp(`/${other}#project-orbit$`));
+    await expect(page).toHaveURL(localePath(other, "/", "#project-orbit"));
     await expect(page.locator(".orbit-words h2")).toBeInViewport();
     expect(errors).toEqual([]);
   });
@@ -35,7 +39,7 @@ for (const locale of ["ar", "en"] as const) {
     page,
   }) => {
     for (const slug of ["bayn", "wedding-greetings", "wasl", "h2o-calm"]) {
-      const response = await page.goto(`/${locale}/projects/${slug}`);
+      const response = await page.goto(localePath(locale, `/projects/${slug}`));
       expect(response?.status()).toBe(200);
       await expect(page.locator("h1")).toBeVisible();
       expect(
@@ -44,7 +48,9 @@ for (const locale of ["ar", "en"] as const) {
         ),
       ).toBe(true);
     }
-    const response = await page.goto(`/${locale}/projects/does-not-exist`);
+    const response = await page.goto(
+      localePath(locale, "/projects/does-not-exist"),
+    );
     expect(response?.status()).toBe(404);
   });
 }
@@ -54,7 +60,7 @@ for (const locale of ["ar", "en"] as const) {
     page,
     isMobile,
   }) => {
-    await page.goto(`/${locale}/projects/wasl`);
+    await page.goto(localePath(locale, "/projects/wasl"));
     await expect(page.locator(".case-nav")).toContainText(
       locale === "ar" ? "مكتمل" : "Completed",
     );
@@ -98,7 +104,7 @@ for (const locale of ["ar", "en"] as const) {
   test(`wedding greetings uses real local captures in ${locale}`, async ({
     page,
   }) => {
-    await page.goto(`/${locale}/projects/wedding-greetings`);
+    await page.goto(localePath(locale, "/projects/wedding-greetings"));
     await expect(page.locator(".greeting-sheets")).toHaveCount(0);
     await expect(
       page.locator(".case-hero-cover .greeting-cover-screens"),
@@ -122,7 +128,7 @@ for (const locale of ["ar", "en"] as const) {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    await page.goto(`/${locale}/projects/wasl`);
+    await page.goto(localePath(locale, "/projects/wasl"));
     const logo = page.locator(".case-icon");
     await expect(logo).toBeVisible();
     await expect

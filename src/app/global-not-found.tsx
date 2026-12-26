@@ -1,7 +1,7 @@
 import { Archivo, IBM_Plex_Mono, Source_Serif_4 } from "next/font/google";
 
 import { plexSans } from "@/app/fonts/plex";
-import { DEFAULT_LOCALE, LOCALE_DIR } from "@/i18n/config";
+import { DEFAULT_LOCALE, LOCALE_DIR, localePath } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import Script from "next/script";
@@ -51,7 +51,7 @@ export default function GlobalNotFound() {
             <p className="eyebrow">{content.eyebrow}</p>
             <h1>{content.title}</h1>
             <p>{content.body}</p>
-            <a href={`/${DEFAULT_LOCALE}`} className="contact-button">
+            <a href={localePath(DEFAULT_LOCALE)} className="contact-button">
               {content.cta}
             </a>
           </div>

@@ -20,7 +20,7 @@ Run a single Vitest test file:
 npx vitest run src/lib/request-validation.test.ts
 ```
 
-E2E tests require a production build; they target `http://127.0.0.1:3100` and run only against mobile WebKit (iPhone 14).
+E2E tests require a production build; they target `http://localhost:3100` and run only against mobile WebKit (iPhone 14).
 
 ## Environment variables
 
@@ -37,16 +37,22 @@ Copy `.env.example` to `.env` before running locally.
 
 ## Architecture
 
-Bilingual single-page portfolio on the Next.js App Router. The page lives at
-`/{locale}` for `ar` and `en`; Arabic is the default.
+Bilingual single-page portfolio on the Next.js App Router. English is
+the default at `/`; the language button adds `?lang=ar` for Arabic.
 
 ### Localisation
 
 - `src/proxy.ts` — **Next 16 renamed Middleware to Proxy**, so the file must be
-  `proxy.ts` exporting a function named `proxy`. It redirects any non-locale
-  path to `/{locale}` with a 307 (not 308: the target varies per visitor).
+  `proxy.ts` exporting a function named `proxy`. It serves each public
+  address from the page under `[locale]` with a rewrite, and sends the older
+  `/ar` and `/en` addresses to the new ones with a 308. Build links with
+  `localePath`, never by hand.
   Its matcher excludes anything with a file extension, which is what keeps
   `/robots.txt`, `/sitemap.xml` and `/icon.svg` reachable.
+- Because of that rewrite, `usePathname` differs between the server and the
+  browser. Use `useParams`.
+- Run the server on `localhost`: with `--hostname 127.0.0.1` Next takes the
+  rewrite for another site, and the page redirects to itself forever.
 - `src/i18n/en.ts` is the shape source; `ar.ts` is declared `const ar:
 Dictionary`, so a missing or misspelt key is a **compile error**.
 - Every dictionary key must be in use: remove the words with the code.

@@ -37,9 +37,10 @@ const nextConfig: NextConfig = {
   // Links to the trial pages, from before the journey became the homepage.
   async redirects() {
     return [
+      { source: "/en/preview/:page", destination: "/", permanent: true },
       {
-        source: "/:locale(ar|en)/preview/:page",
-        destination: "/:locale",
+        source: "/ar/preview/:page",
+        destination: "/?lang=ar",
         permanent: true,
       },
     ];

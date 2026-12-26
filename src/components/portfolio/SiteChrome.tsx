@@ -1,12 +1,12 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useParams } from "next/navigation";
 import Image from "next/image";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { DigitalTwinChat } from "@/components/digital-twin-chat";
 import { personalInfo } from "@/data/portfolio";
-import type { Locale } from "@/i18n/config";
+import { localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/types";
 import { INPUT_MODE_KEY, syncThemeChrome, THEME_KEY } from "@/lib/theme";
 import { Icon } from "./Icon";
@@ -33,13 +33,16 @@ export function SiteChrome({
   dict: Dictionary;
   children: ReactNode;
 }) {
-  const path = usePathname();
+  // Not the pathname: it differs between the server and the browser when the
+  // proxy serves `/` from `/en`.
+  const { slug } = useParams<{ slug?: string }>();
   // The space journey brings its own menu and ending.
-  const journey = path === `/${locale}`;
+  const journey = !slug;
   const dialog = useRef<HTMLDialogElement>(null);
   const s = dict.spec;
   const otherLocale = locale === "ar" ? "en" : "ar";
-  const otherPath = path.replace(`/${locale}`, `/${otherLocale}`);
+  const orbit = localePath(locale, "/", "#project-orbit");
+  const station = localePath(locale, "/", "#station");
 
   useEffect(() => {
     const root = document.documentElement;
@@ -84,7 +87,7 @@ export function SiteChrome({
           <div className="header-shell">
             <a
               className="site-wordmark"
-              href={`/${locale}`}
+              href={localePath(locale)}
               aria-label={s.hero.name}
             >
               <span className="wordmark-name" aria-hidden="true">
@@ -92,20 +95,15 @@ export function SiteChrome({
               </span>
             </a>
             <nav className="site-nav" aria-label={s.navigation}>
-              <a
-                href={`/${locale}#project-orbit`}
-                aria-current={
-                  path.includes("/projects/") ? "location" : undefined
-                }
-              >
+              <a href={orbit} aria-current="location">
                 {dict.space.orbit}
               </a>
-              <a href={`/${locale}#station`}>{dict.space.station}</a>
+              <a href={station}>{dict.space.station}</a>
             </nav>
             <div className="site-tools">
               <a
                 className="language-switch"
-                href={otherPath}
+                href={localePath(otherLocale, `/projects/${slug}`)}
                 hrefLang={otherLocale}
                 aria-label={dict.localeSwitch.aria}
               >
@@ -162,8 +160,8 @@ export function SiteChrome({
             </div>
             <nav className="footer-navigation" aria-label={s.navigation}>
               <h3>{s.footer.navigation}</h3>
-              <a href={`/${locale}#project-orbit`}>{dict.space.orbit}</a>
-              <a href={`/${locale}#station`}>{dict.space.station}</a>
+              <a href={orbit}>{dict.space.orbit}</a>
+              <a href={station}>{dict.space.station}</a>
               <a
                 href={personalInfo.resume}
                 target="_blank"

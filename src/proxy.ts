@@ -1,42 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { DEFAULT_LOCALE, LOCALES, isLocale } from "@/i18n/config";
+import { DEFAULT_LOCALE, isLocale, localePath } from "@/i18n/config";
 
 /**
- * Picks a locale from Accept-Language.
- *
- * Returns "en" only when the visitor's first recognised language is English;
- * everything else, including a missing header (crawlers), falls back to the
- * default locale.
+ * Serves `/` in English and `/?lang=ar` in Arabic from the pages under
+ * `[locale]`, and sends the older `/ar` and `/en` addresses there.
  */
-function pickLocale(header: string | null) {
-  if (!header) return DEFAULT_LOCALE;
+export function proxy(req: NextRequest) {
+  const { pathname, searchParams } = req.nextUrl;
 
-  for (const part of header.split(",")) {
-    const tag = part.split(";")[0].trim().split("-")[0].toLowerCase();
-    if (isLocale(tag)) return tag;
+  const [, first, ...rest] = pathname.split("/");
+  if (isLocale(first)) {
+    const target = localePath(first, `/${rest.join("/")}`);
+    return NextResponse.redirect(new URL(target, req.nextUrl), 308);
   }
 
-  return DEFAULT_LOCALE;
-}
-
-export function proxy(req: NextRequest) {
-  const { pathname } = req.nextUrl;
-
-  const hasLocale = LOCALES.some(
-    (locale) => pathname === `/${locale}` || pathname.startsWith(`/${locale}/`),
-  );
-  if (hasLocale) return;
-
-  const locale = pickLocale(req.headers.get("accept-language"));
-  const url = new URL(
-    `/${locale}${pathname === "/" ? "" : pathname}`,
-    req.nextUrl,
-  );
-  url.search = req.nextUrl.search;
-
-  // 307, not 308: the target varies per visitor, so it must not be cached.
-  return NextResponse.redirect(url, 307);
+  const lang = searchParams.get("lang") ?? "";
+  const locale = isLocale(lang) ? lang : DEFAULT_LOCALE;
+  const page = pathname === "/" ? "" : pathname;
+  return NextResponse.rewrite(new URL(`/${locale}${page}`, req.nextUrl));
 }
 
 export const config = {

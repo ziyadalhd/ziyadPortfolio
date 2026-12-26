@@ -125,12 +125,12 @@ describe("validateRequestBodyText", () => {
 });
 
 describe("locale", () => {
-  it("defaults to Arabic when absent", () => {
+  it("defaults to English when absent", () => {
     const result = validateRequestBodyText(
       JSON.stringify({ messages: [{ role: "user", content: "hi" }] }),
     );
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.locale).toBe("ar");
+    if (result.ok) expect(result.locale).toBe("en");
   });
 
   it("accepts an explicit locale", () => {

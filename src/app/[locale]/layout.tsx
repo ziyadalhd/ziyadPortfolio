@@ -9,6 +9,8 @@ import {
   LOCALE_OG,
   LOCALES,
   isLocale,
+  languageAlternates,
+  localePath,
   type Locale,
 } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
@@ -45,17 +47,13 @@ export async function generateMetadata({
     title,
     description,
     alternates: {
-      canonical: `/${locale}`,
-      languages: {
-        ar: "/ar",
-        en: "/en",
-        "x-default": "/ar",
-      },
+      canonical: localePath(locale),
+      languages: languageAlternates(),
     },
     openGraph: {
       title,
       description: ogDescription,
-      url: `/${locale}`,
+      url: localePath(locale),
       siteName: "Ziyad Alhdriti",
       images: shareImage(locale),
       type: "website",

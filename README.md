@@ -1,6 +1,6 @@
 # Ziyad Portfolio
 
-Arabic-first, bilingual portfolio built with Next.js, React and three.js. The homepage is a journey through space: the launch site, the experience station, the project orbit and a signal to answer it. Every project also has its own page, and a Digital Twin answers on demand.
+Bilingual portfolio (English at `/`, Arabic at `/?lang=ar`) built with Next.js, React and three.js. The homepage is a journey through space: the launch site, the experience station, the project orbit and a signal to answer it. Every project also has its own page, and a Digital Twin answers on demand.
 
 ## Local development
 

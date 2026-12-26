@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 test("the twin opens on demand, replies, resets and returns focus on close", async ({
   page,
 }) => {
-  await page.goto("/en#signal");
+  await page.goto("/#signal");
   const opener = page.getByRole("button", { name: "Ask My Digital Twin" });
   await expect(page.getByRole("dialog")).not.toBeVisible();
   await opener.click();
@@ -59,7 +59,7 @@ test("a project page asks the twin about that project once", async ({
   page.on("request", (request) => {
     if (request.url().includes("/api/digital-twin")) requests += 1;
   });
-  await page.goto("/ar/projects/wasl");
+  await page.goto("/projects/wasl?lang=ar");
   const ask = page.getByRole("button", { name: "اسأل توأمي عن المشروع" });
   await ask.click();
   const dialog = page.getByRole("dialog");
@@ -79,7 +79,7 @@ test("a project page asks the twin about that project once", async ({
 test("theme stays consistent through project, language and return navigation", async ({
   page,
 }) => {
-  await page.goto("/en/projects/wasl");
+  await page.goto("/projects/wasl");
   await page.locator(".theme-switch").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("body")).toHaveCSS(
@@ -90,7 +90,7 @@ test("theme stays consistent through project, language and return navigation", a
     .locator("body")
     .evaluate((el) => getComputedStyle(el).backgroundColor);
   await page.locator(".next-project").click();
-  await expect(page).toHaveURL(/\/en\/projects\/h2o-calm$/);
+  await expect(page).toHaveURL(/:\d+\/projects\/h2o-calm$/);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(
     await page
@@ -98,11 +98,11 @@ test("theme stays consistent through project, language and return navigation", a
       .evaluate((el) => getComputedStyle(el).backgroundColor),
   ).toBe(background);
   await page.locator(".language-switch").click();
-  await expect(page).toHaveURL(/\/ar\/projects\/h2o-calm$/);
+  await expect(page).toHaveURL(/\/projects\/h2o-calm\?lang=ar$/);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.locator(".case-back").click();
-  await expect(page).toHaveURL(/\/ar#project-orbit$/);
+  await expect(page).toHaveURL(/\/\?lang=ar#project-orbit$/);
 });
 
 test("saved dark theme applies before application scripts load", async ({
@@ -112,7 +112,7 @@ test("saved dark theme applies before application scripts load", async ({
     localStorage.setItem("ziyad-spec-theme", "dark"),
   );
   await page.route("**/_next/static/chunks/**/*.js", (route) => route.abort());
-  await page.goto("/ar/projects/wasl", { waitUntil: "domcontentloaded" });
+  await page.goto("/projects/wasl?lang=ar", { waitUntil: "domcontentloaded" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("body")).toHaveCSS(
     "background-color",

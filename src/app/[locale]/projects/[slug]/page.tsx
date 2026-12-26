@@ -9,7 +9,7 @@ import { IrtiwaShowcase } from "@/components/spec/IrtiwaShowcase";
 import { weddingScreens } from "@/data/wedding-artwork";
 import { waslScreens } from "@/data/wasl-artwork";
 import { galleryProjects, personalInfo, projects } from "@/data/portfolio";
-import { isLocale } from "@/i18n/config";
+import { isLocale, languageAlternates, localePath } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { shareImage } from "@/lib/site";
 
@@ -32,17 +32,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: {
-      canonical: `/${locale}${path}`,
-      languages: {
-        ar: `/ar${path}`,
-        en: `/en${path}`,
-        "x-default": `/ar${path}`,
-      },
+      canonical: localePath(locale, path),
+      languages: languageAlternates(path),
     },
     openGraph: {
       title,
       description,
-      url: `/${locale}${path}`,
+      url: localePath(locale, path),
       images: shareImage(locale),
     },
     twitter: { card: "summary_large_image", title, description },
@@ -69,7 +65,10 @@ export default async function ProjectPage({ params }: Props) {
   return (
     <main id="main-content" className="case-study page-width">
       <nav className="case-nav" aria-label={content.navigation}>
-        <a className="case-back" href={`/${locale}#project-orbit`}>
+        <a
+          className="case-back"
+          href={localePath(locale, "/", "#project-orbit")}
+        >
           <Icon name="back" className="back-arrow" />
           {content.back}
         </a>
@@ -230,7 +229,10 @@ export default async function ProjectPage({ params }: Props) {
           )}
         />
       </div>
-      <a className="next-project" href={`/${locale}/projects/${next.slug}`}>
+      <a
+        className="next-project"
+        href={localePath(locale, `/projects/${next.slug}`)}
+      >
         <span className="eyebrow">{content.next}</span>
         <span className="next-project-label">
           {next.name[locale]}

@@ -2,7 +2,7 @@ import type { Dictionary } from "./types";
 
 export const ar: Dictionary = {
   meta: {
-    title: "زياد الحضريتي | مهندس برمجيات",
+    title: "زياد الحضريتي",
     description:
       "زياد الحضريتي، طالب هندسة برمجيات في مكة المكرمة. مشاريع في تطوير تطبيقات الويب والجوال.",
     ogDescription:

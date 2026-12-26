@@ -4,7 +4,7 @@ test("the dialog stays centered, prevents background scrolling and returns focus
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/ar/projects/wasl");
+  await page.goto("/projects/wasl?lang=ar");
   const opener = page.getByRole("button", { name: "اسأل توأمي عن المشروع" });
   const dialog = page.getByRole("dialog");
   await opener.click();
@@ -32,7 +32,7 @@ test("keyboard opening skips motion and Escape keeps its focus target", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/en/projects/wasl");
+  await page.goto("/projects/wasl");
   const opener = page.getByRole("button", { name: "Ask my twin about this" });
   await opener.focus();
   await page.keyboard.press("Enter");
@@ -47,7 +47,7 @@ test("keyboard opening skips motion and Escape keeps its focus target", async ({
   await expect(opener).toBeFocused();
   await page.locator(".next-project").focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/en\/projects\/h2o-calm$/);
+  await expect(page).toHaveURL(/:\d+\/projects\/h2o-calm$/);
   await page.waitForLoadState("load");
   await expect(page.locator("html")).toHaveAttribute(
     "data-input-mode",
@@ -59,13 +59,13 @@ test("keyboard opening skips motion and Escape keeps its focus target", async ({
   await back.focus();
   await expect(back).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/en#project-orbit$/);
+  await expect(page).toHaveURL(/:\d+\/#project-orbit$/);
 });
 
 test("the browser chrome follows the chosen theme through reload", async ({
   page,
 }) => {
-  await page.goto("/ar/projects/wasl");
+  await page.goto("/projects/wasl?lang=ar");
   await page.locator(".theme-switch").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const themeColors = page.locator('meta[name="theme-color"]');

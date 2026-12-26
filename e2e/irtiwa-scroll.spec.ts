@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
 
+import { localePath } from "../src/i18n/config";
+
 test("Irtiwa pours with scrolling and reverses when scrolling back", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/ar/projects/h2o-calm");
+  await page.goto("/projects/h2o-calm?lang=ar");
   const scene = page.locator("#irtiwa");
   const water = scene.locator("[data-cup-water]");
   const stream = scene.locator("[data-pour-stream]");
@@ -60,8 +62,8 @@ test("reduced motion shows a complete compact scene and returns to all projects"
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  for (const locale of ["ar", "en"]) {
-    await page.goto(`/${locale}/projects/h2o-calm`);
+  for (const locale of ["ar", "en"] as const) {
+    await page.goto(localePath(locale, "/projects/h2o-calm"));
     const scene = page.locator("#irtiwa");
     await expect(scene.locator("[data-cup-water]")).toHaveAttribute(
       "data-level",
@@ -77,7 +79,7 @@ test("reduced motion shows a complete compact scene and returns to all projects"
       ),
     ).toBe(true);
     await page.locator(".case-back").click();
-    await expect(page).toHaveURL(new RegExp(`/${locale}#project-orbit$`));
+    await expect(page).toHaveURL(localePath(locale, "/", "#project-orbit"));
     await expect(page.locator(".planet")).toHaveCount(4);
   }
 });
