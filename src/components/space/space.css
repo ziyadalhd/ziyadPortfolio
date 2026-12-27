@@ -199,7 +199,8 @@ html[lang="en"] .space-name h1 {
 }
 /* What only a thumb needs. */
 .swipe,
-.onward {
+.onward,
+.trail {
   display: none;
 }
 /* A named way to the next stop. */
@@ -1143,14 +1144,83 @@ html:has(.closeup[open]),
     height: 34px;
     animation: swipe 2.4s cubic-bezier(0.33, 0, 0.2, 1) infinite;
   }
-  .space[data-flat="false"] .onward {
+  .space[data-flat="false"] :is(.onward, .trail) {
     display: block;
+  }
+  /* A light climbs with the finger, and leaves when the journey rests. */
+  .trail {
+    opacity: 0;
+    transition: opacity 500ms ease-out;
+  }
+  .trail[data-on="true"] {
+    opacity: 1;
+    transition-duration: 150ms;
+  }
+  .trail-line {
+    position: absolute;
+    top: 24svh;
+    left: 18px;
+    width: 2px;
+    height: 44svh;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 30%);
+    direction: ltr;
+  }
+  .trail-done {
+    position: absolute;
+    inset: 0;
+    border-radius: 2px;
+    background: #fff;
+    transform: scaleY(var(--done, 0));
+    transform-origin: bottom;
+  }
+  .trail-light {
+    position: absolute;
+    inset: 0;
+    transform: translateY(calc(-100% * var(--done, 0)));
+  }
+  /* The same light as the moon around the language button. */
+  .trail-light::after {
+    content: "";
+    position: absolute;
+    bottom: -10px;
+    left: -9px;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 6px solid rgb(143 182 255 / 45%);
+    border-radius: 50%;
+    background: #fff padding-box;
+  }
+  .trail-line b {
+    position: absolute;
+    left: 20px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+    white-space: nowrap;
+    text-shadow:
+      0 0 4px #000,
+      0 0 8px #000,
+      0 0 12px #000;
+    opacity: 0;
+    transition: opacity 250ms;
+  }
+  .trail-line b[data-on="true"] {
+    opacity: 1;
+  }
+  .trail-line b[data-end="top"] {
+    top: -12px;
+  }
+  .trail-line b[data-end="bottom"] {
+    bottom: -12px;
   }
   .onward a {
     position: absolute;
     bottom: 20px;
     left: 50%;
-    padding: 11px 26px;
+    padding: 9px 24px;
     transform: translateX(-50%);
     border: 1px solid #7d8796;
     border-radius: 99px;
@@ -1163,12 +1233,15 @@ html:has(.closeup[open]),
     opacity: 0;
     visibility: hidden;
     transition:
-      opacity 300ms ease-out,
-      visibility 300ms;
+      opacity 400ms ease-out,
+      visibility 400ms;
   }
   .onward a[data-on="true"] {
-    opacity: 1;
     visibility: visible;
+  }
+  .onward[data-waiting="true"] a[data-on="true"],
+  .onward a:focus-visible {
+    opacity: 1;
     pointer-events: auto;
   }
   .onward a:active {
@@ -1180,15 +1253,17 @@ html:has(.closeup[open]),
     color: #a7aebb;
   }
   /* An open screen or planet has its own way back. */
-  .space[data-leaping="true"] .onward a,
-  .journey:has([data-chosen="true"]) .onward a {
+  .space[data-leaping="true"] :is(.onward a, .trail),
+  .journey:has([data-chosen="true"]) :is(.onward a, .trail) {
     opacity: 0;
     visibility: hidden;
   }
-  /* Room for it under the words. */
+  /* One place at the bottom: the way onward takes that of the words there. */
   .choose {
-    bottom: 78px;
     width: max-content;
+  }
+  .journey:has(.onward[data-waiting="true"]) .choose {
+    opacity: 0;
   }
 }
 @media (hover: none) and (pointer: coarse) and (max-aspect-ratio: 4 / 5) {

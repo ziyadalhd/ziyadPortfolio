@@ -21,8 +21,11 @@ import { OrbitLanguage, turnMoon } from "./OrbitLanguage";
 import { ProjectOrbit } from "./ProjectOrbit";
 import { SendSignal } from "./SendSignal";
 import { scrollerOf } from "./scroller";
+import { type Hand, watchHand } from "./hand";
 import { settle } from "./settle";
-import { restsOf, stopAt, travelled } from "./travelled";
+import { doneOf, wayFrom, wayOn } from "./ways";
+import { Trail } from "./Trail";
+import { restsOf, stopsOf, stopAt, travelled } from "./travelled";
 import { StarWord } from "./StarWord";
 import { StationInside } from "./StationInside";
 
@@ -74,6 +77,11 @@ export function SpacePage({ locale, dict }: Props) {
   const [passed, setPassed] = useState(0);
   /** On a phone: the screen of the station the visitor stands at. */
   const [screen, setScreen] = useState(0);
+  /** On a phone: whether the finger moves, and whether help may be welcome. */
+  const [hand, setHand] = useState<Hand>("still");
+  /** Which way between two stops they are on, and whether they go back. */
+  const [way, setWay] = useState(0);
+  const [onward, setOnward] = useState(true);
   // After a quick scroll the picture is still flying: words over it would hide
   // what passes behind them.
   const stop = aim === reached ? aim : -1;
@@ -87,6 +95,7 @@ export function SpacePage({ locale, dict }: Props) {
   const screens = useRef<HTMLButtonElement[]>([]);
   const planets = useRef<HTMLButtonElement[]>([]);
   const language = useRef<HTMLAnchorElement>(null);
+  const trail = useRef<HTMLDivElement>(null);
   const travel = useRef<() => void>(undefined);
   const lit = touched || pointed;
   const other = locale === "ar" ? "en" : "ar";
@@ -108,11 +117,20 @@ export function SpacePage({ locale, dict }: Props) {
         signal: signal.current!.offsetTop,
       };
     };
+    let before = scroller.scrollTop;
+    let leg = 0;
     const scroll = () => {
-      const { progress, walk } = travelled(scroller.scrollTop, places());
+      const { scrollTop } = scroller;
+      if (scrollTop !== before) setOnward(scrollTop > before);
+      before = scrollTop;
+      const { progress, walk } = travelled(scrollTop, places());
       scene.current?.travel(progress, walk);
       // The corridor counts as a stop of its own.
       turnMoon(language.current!, (progress + walk) / 6);
+      const stops = stopsOf(places());
+      setWay((leg = wayOn(stops, leg, scrollTop)));
+      const done = doneOf(stops, leg, scrollTop);
+      trail.current!.style.setProperty("--done", done.toFixed(4));
       const at = stopAt(progress);
       setAim(at);
       setPassed(at < 0 ? Math.floor(progress) : at);
@@ -143,6 +161,18 @@ export function SpacePage({ locale, dict }: Props) {
       if (swiping) setTimeout(() => window.scrollTo(0, 0));
     };
     addEventListener("focusout", level);
+
+    const leaving = new AbortController();
+    let was: Hand = "still";
+    const feel = (now: Hand) => {
+      if (now === "moving" && was !== now) {
+        leg = wayFrom(stopsOf(places()), scroller.scrollTop);
+        setOnward(true);
+        scroll();
+      }
+      setHand((was = now));
+    };
+    if (swiping) watchHand(feel, leaving.signal);
 
     // Asking for less motion: only a finger still needs help to arrive.
     const unsettle =
@@ -179,6 +209,7 @@ export function SpacePage({ locale, dict }: Props) {
 
     return () => {
       cancelled = true;
+      leaving.abort();
       unsettle?.();
       removeEventListener("resize", resize);
       removeEventListener("scroll", scroll, { capture: true });
@@ -342,7 +373,17 @@ export function SpacePage({ locale, dict }: Props) {
           here={stop === 5}
           onFocus={bring}
         />
+        <Trail
+          ref={trail}
+          on={hand === "moving"}
+          way={way}
+          named={aim < 0 || aim === 3}
+          onward={onward}
+          locale={locale}
+          dict={dict}
+        />
         <Onward
+          waiting={hand === "waiting" && (aim < 0 || stop >= 0)}
           passed={passed}
           screen={screen}
           hidden={stop === 0}

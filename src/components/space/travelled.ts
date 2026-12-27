@@ -33,17 +33,24 @@ export function travelled(scroll: number, page: Page) {
   return { progress: a + (b - a) * share(from, to), walk };
 }
 
+/** Every stop with a name, in pixels: each screen of the station is one. */
+export function stopsOf(page: Page) {
+  const { launch, station, corridor, window, orbit, signal } = page;
+  const last = stationScreens.length - 1;
+  const screens = stationScreens.map(
+    (_, i) => corridor + (i / last) * (window - corridor),
+  );
+  return [0, launch, station, ...screens, orbit, signal];
+}
+
 /** The places worth resting at, in pixels. */
 export function restsOf(page: Page) {
   const { launch, station, corridor, window, orbit, signal } = page;
   return (tall: boolean) => {
-    // On a phone the corridor is a walk from screen to screen.
-    const last = stationScreens.length - 1;
-    const walk = tall ? stationScreens.map((_, i) => i / last) : [0, 1];
-    const inside = walk.map((part) => corridor + part * (window - corridor));
+    if (!tall) return [0, launch, station, corridor, window, orbit, signal];
     // Past the last screen a phone shows half of it: go on to the round window.
-    const view = tall ? [window + 0.24 * (orbit - window)] : [];
-    return [0, launch, station, ...inside, ...view, orbit, signal];
+    const view = window + 0.24 * (orbit - window);
+    return [...stopsOf(page).slice(0, -2), view, orbit, signal];
   };
 }
 

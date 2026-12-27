@@ -78,7 +78,10 @@ export function overview(aspect: number): Pose {
   const center = new THREE.Vector3(0, 0, -0.2);
   const back = Math.max(1, 0.46 / aspect);
   const eye = new THREE.Vector3(0, 19, 17.7).multiplyScalar(back).add(center);
-  return facing(eye, center);
+  const { turn } = facing(eye, center);
+  // Above the middle: the words below need their own place.
+  const lower = new THREE.Vector3(0, -0.55 * back, 0).applyQuaternion(turn);
+  return { eye: eye.add(lower), turn };
 }
 
 /** Beside a planet, with room for its story. */

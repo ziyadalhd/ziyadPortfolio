@@ -87,8 +87,11 @@ Dictionary`, so a missing or misspelt key is a **compile error**.
 - On phones the finger drives the journey and its speed goes into one calm glide
   (`swipe.ts`): any flick, however light, arrives at the next stop and never
   flies past it, and a slow finger stays in control. The stops lie 1.2 screens
-  apart there: at 2.5 it took four swipes, and people gave up. The phone's own scrolling coasted to a halt and
-  then set off again. `Onward` names the next stop, also in open space.
+  apart there: at 2.5 it took four swipes, and people gave up. The phone's own
+  scrolling coasted to a halt and then set off again.
+- While a finger moves, a light at the side climbs to the next stop (`Trail`).
+  `Onward`, the button there, shows only to a visitor who has waited, in place
+  of the words at the bottom: nothing should stay over the scene.
 - Safari drops the moves of a finger while the scene loads, so `speedOf` looks
   back past the gap. Test the first swipe on a freshly opened page.
 - With reduced motion nothing moves by itself, but the journey still follows the

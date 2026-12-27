@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 async function open(page: Page, locale: string) {
   await page.goto(locale === "ar" ? "/?lang=ar" : "/");
@@ -16,6 +16,12 @@ const sideways = async (page: Page) =>
     const { scrollWidth, scrollLeft } = document.documentElement;
     return Math.max(scrollWidth, innerWidth) + Math.abs(scrollLeft);
   })) - page.viewportSize()!.width;
+
+/** A phone shows the way onward to who waits, and a finger must not hide it. */
+const press = async (link: Locator, isMobile: boolean) => {
+  await expect(link).toHaveCSS("opacity", "1", { timeout: 12_000 });
+  await (isMobile ? link.tap() : link.click());
+};
 
 /** Go somewhere at once: phones scroll the journey, not the page. */
 const jump = (page: Page, id: string, share = 0, to = id, screens = 0) =>
@@ -137,7 +143,7 @@ for (const [locale, station, board, role, detail, leave] of [
       },
     );
     await page.locator("#station").evaluate((stop) => stop.scrollIntoView());
-    await page.getByRole("link", { name: board }).click();
+    await press(page.getByRole("link", { name: board }), isMobile);
     await expect(screens.first()).toHaveCSS("opacity", "1", {
       timeout: 12_000,
     });
@@ -431,14 +437,23 @@ test("on a phone the finger leads, and a stop draws the visitor in gently", asyn
   isMobile,
 }) => {
   test.skip(!isMobile, "Only a thumb swipes.");
+  test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await open(page, "en");
   await expect(page.locator(".swipe")).toBeInViewport({ ratio: 1 });
 
   const next = page.locator('.onward a[data-on="true"]');
+  const trail = page.locator(".trail");
+  await expect(trail).toHaveCSS("opacity", "0");
 
   // Slow: the visitor stays where they left off, and still knows the way.
   expect((await swipe(page, 0.4, 60)).end).toBeLessThan(0.8);
+  // A light climbed at the side, then left; the button is for who waits.
+  await expect(trail.locator("b")).toHaveText("Launch Site");
+  await expect(trail).toHaveCSS("opacity", "1");
+  await expect(next).toHaveCSS("opacity", "0");
+  await expect(trail).toHaveCSS("opacity", "0");
+  await expect(next).toHaveCSS("opacity", "1", { timeout: 8000 });
   await expect(next).toHaveText("Next:Launch Site");
   await expect(next).toBeInViewport({ ratio: 1 });
   expect((await swipe(page, -0.4, 60)).end).toBeLessThan(0.2);
@@ -453,7 +468,7 @@ test("on a phone the finger leads, and a stop draws the visitor in gently", asyn
     timeout: 8000,
   });
   await expect(next).toHaveText("Next:Experience Station");
-  await next.click();
+  await press(next, isMobile);
   await expect(page.locator(".outside-words")).toHaveCSS("opacity", "1", {
     timeout: 8000,
   });
@@ -492,9 +507,9 @@ test("on a phone the station shows one whole screen at a time", async ({
   await expect(study).toBeHidden();
   await swipe(page, -0.2, 40);
   await alone(0, "Study and Training");
-  await next.click();
+  await press(next, isMobile);
   await alone(1, "Certificates");
-  await next.click();
+  await press(next, isMobile);
   await alone(2, "Skills");
   await swipe(page, 0.4, 6);
   await alone(3, "Project Orbit");
