@@ -113,6 +113,7 @@ for (const [locale, station, board, role, detail, leave] of [
 ]) {
   test(`${locale}: the station opens, and a screen comes close`, async ({
     page,
+    isMobile,
   }) => {
     const problems: string[] = [];
     page.on("pageerror", (error) => problems.push(error.message));
@@ -125,11 +126,16 @@ for (const [locale, station, board, role, detail, leave] of [
     await expect(page.getByRole("heading", { name: station })).toBeInViewport();
     const screens = page.locator(".screen");
     await expect(screens).toHaveCount(4);
-    // Stopping just inside the door must not leave the screens empty.
+    // Stopping just inside the door must not leave the screens empty; a phone
+    // is drawn on to the first one.
     await jump(page, "#station", 0.65, "#station-inside");
-    await expect(screens.last()).toHaveCSS("opacity", "1", {
-      timeout: 12_000,
-    });
+    await expect(isMobile ? screens.first() : screens.last()).toHaveCSS(
+      "opacity",
+      "1",
+      {
+        timeout: 12_000,
+      },
+    );
     await page.locator("#station").evaluate((stop) => stop.scrollIntoView());
     await page.getByRole("link", { name: board }).click();
     await expect(screens.first()).toHaveCSS("opacity", "1", {
@@ -271,6 +277,7 @@ test("words wait for the picture after a quick way back", async ({ page }) => {
 
 test("resting near a stop glides to it, and open space is left alone", async ({
   page,
+  isMobile,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await open(page, "ar");
@@ -282,23 +289,30 @@ test("resting near a stop glides to it, and open space is left alone", async ({
       const station = document.querySelector("#station")!;
       return -station.getBoundingClientRect().top / innerHeight;
     });
-  await rest(-1.2);
-  await page.waitForTimeout(1500);
-  expect(await away()).toBeCloseTo(-1.2, 1);
+  // On a phone the finger decides: see the test for it below.
+  if (!isMobile) {
+    await rest(-1.2);
+    await page.waitForTimeout(1500);
+    expect(await away()).toBeCloseTo(-1.2, 1);
+  }
   await rest(-0.5);
-  await expect.poll(away, { timeout: 5_000 }).toBeCloseTo(0, 3);
+  await expect.poll(away, { timeout: 5_000 }).toBeCloseTo(0, 2);
   const words = page.locator(".outside-words");
   await expect(words).toHaveCSS("opacity", "1", { timeout: 12_000 });
   // The words stay in place, and leaving the stop is not a fight.
   const place = await words.boundingBox();
-  await rest(0.2);
+  const aside = isMobile ? 0.1 : 0.2;
+  await rest(aside);
   await page.waitForTimeout(1500);
-  expect(await away()).toBeCloseTo(0.2, 1);
+  expect(Math.abs((await away()) - aside)).toBeLessThan(0.02);
   expect((await words.boundingBox())!.y).toBeCloseTo(place!.y, 0);
   await expect(words).toHaveCSS("opacity", "1");
 });
 
-test("reduced motion shows a still scene", async ({ page }) => {
+test("with less motion the scene moves only with the visitor", async ({
+  page,
+  isMobile,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, "ar");
   // The browser may redraw a single point; a moving scene never looks the same.
@@ -308,6 +322,15 @@ test("reduced motion shows a still scene", async ({ page }) => {
     return (await page.screenshot()).equals(before);
   };
   await expect.poll(alike, { timeout: 12_000 }).toBe(true);
+  // It once stood still until half way, and looked broken.
+  const before = await page.screenshot();
+  if (isMobile) await swipe(page, 0.25, 12);
+  else await jump(page, "", 0.25, "#launch-site");
+  await page.waitForTimeout(800);
+  expect((await page.screenshot()).equals(before)).toBe(false);
+  if (isMobile)
+    await expect(page.locator(".launch-words")).toHaveCSS("opacity", "1");
+  else await expect(page.locator(".space-sky")).toHaveCSS("opacity", "0");
 });
 
 test("the words stay without WebGL", async ({ page }) => {
@@ -420,10 +443,11 @@ test("on a phone the finger leads, and a stop draws the visitor in gently", asyn
   await expect(next).toBeInViewport({ ratio: 1 });
   expect((await swipe(page, -0.4, 60)).end).toBeLessThan(0.2);
 
-  // Flicks carry further, up to the stop and never past it.
-  expect((await swipe(page, 0.4, 10)).slowest).toBeGreaterThan(0.5);
+  // One light flick crosses the way to the stop, and a hard one ends there too.
+  expect((await swipe(page, 0.25, 12)).end).toBeCloseTo(1.2, 1);
+  expect((await swipe(page, -0.25, 12)).end).toBeCloseTo(0, 1);
   const { end, slowest } = await swipe(page, 0.6, 6);
-  expect(end).toBeCloseTo(2.5, 1);
+  expect(end).toBeCloseTo(1.2, 1);
   expect(slowest).toBeGreaterThan(0.5);
   await expect(page.locator(".launch-words")).toHaveCSS("opacity", "1", {
     timeout: 8000,

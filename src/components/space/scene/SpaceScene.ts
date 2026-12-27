@@ -25,12 +25,12 @@ import { Station } from "./station";
 import { Traveller } from "./traveller";
 
 const { smoothstep } = THREE.MathUtils;
-/** Screens to scroll from the first one to the Earth, as in the style sheet. */
+/** Screens the galaxy rises on the way to the Earth: quicker than a finger. */
 const TO_EARTH = 2.5;
 
 export type SceneOptions = {
   canvas: HTMLCanvasElement;
-  /** Reduced motion: one still picture. */
+  /** Reduced motion: the picture moves with the finger, never by itself. */
   still: boolean;
   /** The first screen's words: they pass by together with the galaxy. */
   sky: HTMLElement;
@@ -211,10 +211,8 @@ export class SpaceScene {
 
   /** The visitor scrolls between the stops, then along the corridor. */
   travel(progress: number, walk: number) {
-    const { still } = this.options;
-    // With reduced motion there is no flight, only the views themselves.
-    this.visitor.goal = still ? Math.round(progress) : progress;
-    this.visitor.walkGoal = still ? Math.round(walk * 3) / 3 : walk;
+    this.visitor.goal = progress;
+    this.visitor.walkGoal = walk;
     this.refresh();
   }
 

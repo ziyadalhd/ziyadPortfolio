@@ -95,6 +95,7 @@ export function SpacePage({ locale, dict }: Props) {
   useEffect(() => {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const scroller = scrollerOf(journey.current!);
+    const swiping = scroller === journey.current;
     let cancelled = false;
     const places = () => {
       const { offsetTop, offsetHeight } = inside.current!;
@@ -139,17 +140,19 @@ export function SpacePage({ locale, dict }: Props) {
 
     // Safari lifts even a still page above its keyboard, and leaves it there.
     const level = () => {
-      if (scroller === journey.current) setTimeout(() => window.scrollTo(0, 0));
+      if (swiping) setTimeout(() => window.scrollTo(0, 0));
     };
     addEventListener("focusout", level);
 
-    const unsettle = still
-      ? undefined
-      : settle(
-          scroller,
-          () => restsOf(places())(isTall(innerWidth / innerHeight)),
-          scroller === journey.current,
-        );
+    // Asking for less motion: only a finger still needs help to arrive.
+    const unsettle =
+      still && !swiping
+        ? undefined
+        : settle(
+            scroller,
+            () => restsOf(places())(isTall(innerWidth / innerHeight)),
+            swiping,
+          );
 
     void import("./scene/SpaceScene").then(async ({ SpaceScene }) => {
       if (cancelled) return;

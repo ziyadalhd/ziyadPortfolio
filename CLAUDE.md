@@ -85,9 +85,14 @@ Dictionary`, so a missing or misspelt key is a **compile error**.
   `travelled.ts`, and `settle.ts` glides to a stop when resting near one. Words
   wait until the picture has arrived (`aim` and `reached`).
 - On phones the finger drives the journey and its speed goes into one calm glide
-  (`swipe.ts`): slow fingers stay in control, a stop near by draws the visitor
-  in, and none is flown past. The phone's own scrolling coasted to a halt and
+  (`swipe.ts`): any flick, however light, arrives at the next stop and never
+  flies past it, and a slow finger stays in control. The stops lie 1.2 screens
+  apart there: at 2.5 it took four swipes, and people gave up. The phone's own scrolling coasted to a halt and
   then set off again. `Onward` names the next stop, also in open space.
+- Safari drops the moves of a finger while the scene loads, so `speedOf` looks
+  back past the gap. Test the first swipe on a freshly opened page.
+- With reduced motion nothing moves by itself, but the journey still follows the
+  visitor. It once stood still between stops, and looked broken.
 - In the station a phone shows one whole screen at each stop, and has no open
   space between them (`restsOf`, `swipedTo`). A screen's words show only while
   the whole screen is in view (`data-view`), and choosing one brings the visitor

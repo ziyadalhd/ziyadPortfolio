@@ -1117,8 +1117,10 @@ html:has(.closeup[open]),
     flex: none;
     margin-bottom: -100svh;
   }
+  /* A light swipe crosses the way to the next stop. */
   .stretch {
     flex: none;
+    margin-bottom: 20svh;
   }
   /* The gesture itself, in place of an arrow that points the other way. */
   .to-earth .way,
@@ -1223,13 +1225,6 @@ html:has(.closeup[open]),
   html:root:has(.space),
   .journey {
     scroll-behavior: auto;
-  }
-  .space-stage,
-  .words,
-  .screen,
-  .planet,
-  .places a {
-    transition: none;
   }
   .closeup[open],
   .story[open] .story-words,
