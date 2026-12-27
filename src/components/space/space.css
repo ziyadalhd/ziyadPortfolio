@@ -359,11 +359,14 @@ html[lang="en"] .space-name h1 {
 html[lang="ar"] .screen {
   direction: rtl;
 }
-.screen[data-on="true"]:not([data-cut="true"]) {
+.screen[data-on="true"][data-view="whole"] {
   opacity: 1;
+}
+/* Even one that is passing by can be chosen. */
+.screen[data-on="true"]:not([data-view="behind"]) {
   pointer-events: auto;
 }
-.screen[data-cut="true"] {
+.screen:not([data-view="whole"]) {
   transition-duration: 120ms;
 }
 .screen b {

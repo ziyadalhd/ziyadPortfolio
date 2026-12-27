@@ -90,8 +90,10 @@ Dictionary`, so a missing or misspelt key is a **compile error**.
   then set off again. `Onward` names the next stop, also in open space.
 - In the station a phone shows one whole screen at each stop, and has no open
   space between them (`restsOf`, `swipedTo`). A screen's words show only while
-  the whole screen is in view (`data-cut`), and choosing one brings the visitor
+  the whole screen is in view (`data-view`), and choosing one brings the visitor
   to it: otherwise they drift on, and its words hang in the air.
+- The view leans towards a mouse, never a finger: test phones with the thumb at
+  the side, where a lean left the screens half out of sight.
 - On touch the document stands still and only `.journey` scrolls
   (`scroller.ts`): Safari on iOS 26 otherwise resizes the scene with its bar.
 - The corridor model holds exactly four screens, one for each entry of

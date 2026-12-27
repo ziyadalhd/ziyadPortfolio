@@ -2,6 +2,9 @@ import * as THREE from "three";
 
 import { SCREEN, SCREENS } from "./boarding";
 
+/** The empty edge beside the words, as a share of a screen's width. */
+const MARGIN = 0.06;
+
 /**
  * Lay the page's own elements over the screens of the corridor, so the words
  * stay real text: sharp, selectable by keyboard, and shaped by the browser.
@@ -33,16 +36,19 @@ export function placeScreens(
     e[2] = e[6] = e[14] = 0;
     e[10] = 1;
     card.style.transform = `matrix3d(${e.map((n) => n.toFixed(6)).join()})`;
-    // Words must not run off the page with a screen that is passing by.
-    const cut = String(
-      [0, width].some((x) =>
-        [0, height].some((y) => {
-          const depth = e[3] * x + e[7] * y + e[15];
-          const across = (e[0] * x + e[4] * y + e[12]) / depth;
-          return depth <= 0 || across < 0 || across > clientWidth;
-        }),
-      ),
+    // Words must not run off the page with a screen that is passing by. Their
+    // own margin may: it is empty.
+    const corners = [MARGIN * width, (1 - MARGIN) * width].flatMap((x) =>
+      [0, height].map((y) => {
+        const depth = e[3] * x + e[7] * y + e[15];
+        return { depth, across: (e[0] * x + e[4] * y + e[12]) / depth };
+      }),
     );
-    if (card.dataset.cut !== cut) card.dataset.cut = cut;
+    const view = corners.some(({ depth }) => depth <= 0)
+      ? "behind"
+      : corners.every(({ across }) => across >= 0 && across <= clientWidth)
+        ? "whole"
+        : "cut";
+    if (card.dataset.view !== view) card.dataset.view = view;
   });
 }

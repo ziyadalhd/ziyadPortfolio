@@ -124,11 +124,15 @@ export function SpacePage({ locale, dict }: Props) {
       scene.current?.resize();
       scroll();
     };
-    const move = (event: PointerEvent) =>
+    // The view leans towards a mouse. A finger only passes, and would leave it
+    // leaning, with half of what it looks at out of sight.
+    const move = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
       scene.current?.setPointer(
         (event.clientX / innerWidth) * 2 - 1,
         1 - (event.clientY / innerHeight) * 2,
       );
+    };
     addEventListener("resize", resize);
     addEventListener("scroll", scroll, { passive: true, capture: true });
     addEventListener("pointermove", move, { passive: true });

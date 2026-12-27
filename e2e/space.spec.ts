@@ -380,6 +380,14 @@ const swipe = (page: Page, reach: number, frames: number) =>
       for (let i = 1; i <= frames; i++) {
         await frame();
         touch("touchmove", 400 - (reach * innerHeight * i) / frames);
+        // A thumb holds the side of the phone, and the view must not lean.
+        journey.dispatchEvent(
+          new PointerEvent("pointermove", {
+            bubbles: true,
+            pointerType: "touch",
+            clientX: innerWidth * 0.95,
+          }),
+        );
       }
       touch("touchend");
       const trail: number[] = [];
@@ -453,6 +461,11 @@ test("on a phone the station shows one whole screen at a time", async ({
   // Even a slow finger that lets go half way ends at a screen.
   await swipe(page, 0.2, 40);
   await alone(1, "Certificates");
+  await page.locator(".screen").nth(1).tap();
+  const study = page.getByRole("dialog", { name: "Study and Training" });
+  await expect(study).toBeVisible();
+  await study.getByRole("button").tap();
+  await expect(study).toBeHidden();
   await swipe(page, -0.2, 40);
   await alone(0, "Study and Training");
   await next.click();
