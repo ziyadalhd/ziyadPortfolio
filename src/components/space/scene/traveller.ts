@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import { Spring } from "../spring";
-import { blend, closeTo, CORRIDOR_SIZE, viewAt, walkTo } from "./boarding";
+import { blend, closeTo, CORRIDOR_SIZE, enterTo, viewAt } from "./boarding";
 import { amongPlanets, leavingAt } from "./orbits";
 import { signalView } from "./signal";
 
@@ -33,7 +33,7 @@ export class Traveller {
   closeGoal = 0;
   private readonly approach = new Spring(7);
   readonly pointer = new THREE.Vector2();
-  private readonly walk = new Spring(8);
+  private readonly walk: Spring;
   private readonly sway = new THREE.Vector2();
   /** Diving into the galaxy, from 0 to 1; null outside a leap. */
   leap: number | null = null;
@@ -49,6 +49,8 @@ export class Traveller {
   constructor(limit: number) {
     this.way = new Spring(8, limit);
     this.wake = new Spring(6, limit);
+    // A turn to the next screen takes as calm a time.
+    this.walk = new Spring(8, limit * 0.6);
   }
 
   get progress() {
@@ -117,7 +119,7 @@ export class Traveller {
       return { ...pose, view: 35, inside: false };
     }
     const stand = blend(
-      walkTo(this.walk.value, aspect),
+      enterTo(progress, this.walk.value, aspect),
       closeTo(this.chosen, aspect),
       smoothstep(this.close, 0, 1),
     );

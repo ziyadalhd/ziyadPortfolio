@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { stopAt, travelled } from "./travelled";
+import { restsOf, stopAt, travelled } from "./travelled";
 
 const page = {
   launch: 100,
@@ -47,5 +47,14 @@ describe("stopAt", () => {
     [4.9, 5],
   ])("shows at %f the words of stop %i", (progress, stop) => {
     expect(stopAt(progress)).toBe(stop);
+  });
+});
+
+describe("restsOf", () => {
+  it("stops at every screen of the station only where one fills the view", () => {
+    const inside = (stops: number[]) =>
+      stops.filter((stop) => stop >= page.corridor && stop <= page.window);
+    expect(inside(restsOf(page)(false))).toEqual([700, 900]);
+    expect(inside(restsOf(page)(true))).toHaveLength(4);
   });
 });

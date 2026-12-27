@@ -1,3 +1,5 @@
+import { stationScreens } from "@/data/portfolio";
+
 type Page = {
   /** Where each stop after the first screen begins, in pixels. */
   launch: number;
@@ -36,9 +38,12 @@ export function restsOf(page: Page) {
   const { launch, station, corridor, window, orbit, signal } = page;
   return (tall: boolean) => {
     // On a phone the corridor is a walk from screen to screen.
-    const walk = tall ? [0, 0.25, 0.5, 0.75, 1] : [0, 1];
+    const last = stationScreens.length - 1;
+    const walk = tall ? stationScreens.map((_, i) => i / last) : [0, 1];
     const inside = walk.map((part) => corridor + part * (window - corridor));
-    return [0, launch, station, ...inside, orbit, signal];
+    // Past the last screen a phone shows half of it: go on to the round window.
+    const view = tall ? [window + 0.24 * (orbit - window)] : [];
+    return [0, launch, station, ...inside, ...view, orbit, signal];
   };
 }
 

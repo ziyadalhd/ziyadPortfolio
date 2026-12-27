@@ -359,9 +359,12 @@ html[lang="en"] .space-name h1 {
 html[lang="ar"] .screen {
   direction: rtl;
 }
-.screen[data-on="true"]:not([data-behind="true"]) {
+.screen[data-on="true"]:not([data-cut="true"]) {
   opacity: 1;
   pointer-events: auto;
+}
+.screen[data-cut="true"] {
+  transition-duration: 120ms;
 }
 .screen b {
   font-size: 0.78em;
@@ -899,7 +902,12 @@ html:has(.closeup[open]),
   }
   /* Room to walk from screen to screen. */
   .inside .stretch {
-    height: 420lvh;
+    height: 280lvh;
+  }
+  /* Where each screen is read. */
+  .inside .stretch i {
+    display: block;
+    height: 60lvh;
   }
   .screen[data-far="true"] {
     font-size: 48px;
@@ -993,6 +1001,28 @@ html:has(.closeup[open]),
     height: 340px;
   }
 }
+/* A short phone reads a chosen screen from closer by: see `isShort`. */
+@media (min-aspect-ratio: 11 / 20) and (max-aspect-ratio: 4 / 5) {
+  .closeup {
+    max-height: 77lvh;
+  }
+}
+/* A short laptop. */
+@media (min-aspect-ratio: 4 / 5) and (max-height: 700px) {
+  .closeup h3 {
+    margin-bottom: 4px;
+  }
+  .closeup p {
+    line-height: 1.5;
+  }
+  .closeup ul,
+  .closeup [data-subject="skills"] {
+    row-gap: 9px;
+  }
+  .closeup .pill {
+    margin-top: 14px;
+  }
+}
 /* A short phone: closer lines, so the words fit between the small worlds. */
 @media (max-aspect-ratio: 4 / 5) and (max-height: 700px) {
   .closeup p {
@@ -1003,7 +1033,7 @@ html:has(.closeup[open]),
   }
   .closeup ul,
   .closeup [data-subject="skills"] {
-    gap: 7px;
+    gap: 5px;
   }
   .closeup [data-subject="skills"] :is(h4, p) {
     line-height: 1.3;

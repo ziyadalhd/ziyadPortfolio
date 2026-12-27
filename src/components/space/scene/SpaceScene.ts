@@ -214,7 +214,7 @@ export class SpaceScene {
     const { still } = this.options;
     // With reduced motion there is no flight, only the views themselves.
     this.visitor.goal = still ? Math.round(progress) : progress;
-    this.visitor.walkGoal = still ? Math.round(walk * 4) / 4 : walk;
+    this.visitor.walkGoal = still ? Math.round(walk * 3) / 3 : walk;
     this.refresh();
   }
 

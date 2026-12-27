@@ -22,3 +22,6 @@ export const FAR = {
 
 /** Phones held upright. The style sheet uses the same limit. */
 export const isTall = (aspect: number) => aspect < 0.8;
+
+/** A short phone: the style sheet draws the same line. */
+export const isShort = (aspect: number) => aspect >= 11 / 20;

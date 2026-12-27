@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { isTall } from "../layout";
+import { isShort, isTall } from "../layout";
 import { earthAt, spot } from "./journey";
 
 const { degToRad, lerp, radToDeg, smoothstep } = THREE.MathUtils;
@@ -93,7 +93,7 @@ export function closeTo(index: number, aspect: number) {
   return before(
     index,
     isTall(aspect)
-      ? distance(height, 0.62, view)
+      ? distance(height, isShort(aspect) ? 0.76 : 0.62, view)
       : Math.max(
           distance(width, 0.62 * aspect, view),
           distance(height, 0.7, view),
@@ -101,15 +101,14 @@ export function closeTo(index: number, aspect: number) {
   );
 }
 
+/** Just inside the door, where the whole corridor lies ahead. */
+const atDoor = () => facing(inside(0, -0.72, 0.1), inside(0, 5, 0.03));
+
 /** On a phone the screens are too small from the door: walk to each in turn. */
 export function walkTo(walk: number, aspect: number): Pose {
-  const door = facing(inside(0, -0.72, 0.1), inside(0, 5, 0.03));
-  if (!isTall(aspect)) return door;
+  if (!isTall(aspect)) return atDoor();
   const away = distance(SCREEN.width, 0.86 * aspect, insideView(aspect));
-  const stops = [
-    door,
-    ...SCREENS.map((_, i) => before(i, away, i % 2 ? -14 : 14)),
-  ];
+  const stops = SCREENS.map((_, i) => before(i, away, i % 2 ? -14 : 14));
   const step = Math.min(walk, 0.9999) * (stops.length - 1);
   const from = Math.floor(step);
   return blend(
@@ -118,6 +117,10 @@ export function walkTo(walk: number, aspect: number): Pose {
     smoothstep(step - from, 0.15, 0.85),
   );
 }
+
+/** In through the door, and on to where the visitor stands in the corridor. */
+export const enterTo = (progress: number, walk: number, aspect: number) =>
+  blend(atDoor(), walkTo(walk, aspect), smoothstep(progress, 2.65, 3));
 
 export const turnOf = (frame: THREE.Matrix4) =>
   new THREE.Quaternion().setFromRotationMatrix(

@@ -33,8 +33,16 @@ export function placeScreens(
     e[2] = e[6] = e[14] = 0;
     e[10] = 1;
     card.style.transform = `matrix3d(${e.map((n) => n.toFixed(6)).join()})`;
-    const depth = e[15] + (e[3] * width + e[7] * height) / 2;
-    const behind = String(depth <= 0);
-    if (card.dataset.behind !== behind) card.dataset.behind = behind;
+    // Words must not run off the page with a screen that is passing by.
+    const cut = String(
+      [0, width].some((x) =>
+        [0, height].some((y) => {
+          const depth = e[3] * x + e[7] * y + e[15];
+          const across = (e[0] * x + e[4] * y + e[12]) / depth;
+          return depth <= 0 || across < 0 || across > clientWidth;
+        }),
+      ),
+    );
+    if (card.dataset.cut !== cut) card.dataset.cut = cut;
   });
 }

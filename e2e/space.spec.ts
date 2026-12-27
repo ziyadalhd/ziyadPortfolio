@@ -127,7 +127,7 @@ for (const [locale, station, board, role, detail, leave] of [
     await expect(screens).toHaveCount(4);
     // Stopping just inside the door must not leave the screens empty.
     await jump(page, "#station", 0.65, "#station-inside");
-    await expect(screens.first()).toHaveCSS("opacity", "1", {
+    await expect(screens.last()).toHaveCSS("opacity", "1", {
       timeout: 12_000,
     });
     await page.locator("#station").evaluate((stop) => stop.scrollIntoView());
@@ -361,6 +361,40 @@ test("the site opens in English, and the button turns it Arabic and back", async
   expect(errors).toEqual([]);
 });
 
+/**
+ * Playwright has no swipe, so move a finger by hand, in parts of a screen.
+ * Returns where the page comes to rest and its longest pause on the way.
+ */
+const swipe = (page: Page, reach: number, frames: number) =>
+  page.evaluate(
+    async ([reach, frames]) => {
+      const journey = document.querySelector(".journey")!;
+      const touch = (type: string, clientY?: number) =>
+        journey.dispatchEvent(
+          Object.assign(new Event(type, { bubbles: true }), {
+            touches: clientY === undefined ? [] : [{ clientY }],
+          }),
+        );
+      const frame = () => new Promise(requestAnimationFrame);
+      touch("touchstart", 400);
+      for (let i = 1; i <= frames; i++) {
+        await frame();
+        touch("touchmove", 400 - (reach * innerHeight * i) / frames);
+      }
+      touch("touchend");
+      const trail: number[] = [];
+      while (trail.length < 40 || trail.at(-1) !== trail.at(-30)) {
+        await frame();
+        trail.push(journey.scrollTop);
+      }
+      const end = trail.at(-1)!;
+      // It may slow down softly, but not stop and set off again.
+      const steps = trail.slice(1).map((at, i) => Math.abs(at - trail[i]));
+      const flight = steps.filter((_, i) => Math.abs(trail[i] - end) > 40);
+      return { end: end / innerHeight, slowest: Math.min(...flight) };
+    },
+    [reach, frames] as const,
+  );
 test("on a phone the finger leads, and a stop draws the visitor in gently", async ({
   page,
   isMobile,
@@ -370,51 +404,17 @@ test("on a phone the finger leads, and a stop draws the visitor in gently", asyn
   await open(page, "en");
   await expect(page.locator(".swipe")).toBeInViewport({ ratio: 1 });
 
-  /**
-   * Playwright has no swipe, so move a finger by hand, in parts of a screen.
-   * Returns where the page comes to rest and its longest pause on the way.
-   */
-  const swipe = (reach: number, frames: number) =>
-    page.evaluate(
-      async ([reach, frames]) => {
-        const journey = document.querySelector(".journey")!;
-        const touch = (type: string, clientY?: number) =>
-          journey.dispatchEvent(
-            Object.assign(new Event(type, { bubbles: true }), {
-              touches: clientY === undefined ? [] : [{ clientY }],
-            }),
-          );
-        const frame = () => new Promise(requestAnimationFrame);
-        touch("touchstart", 400);
-        for (let i = 1; i <= frames; i++) {
-          await frame();
-          touch("touchmove", 400 - (reach * innerHeight * i) / frames);
-        }
-        touch("touchend");
-        const trail: number[] = [];
-        while (trail.length < 40 || trail.at(-1) !== trail.at(-30)) {
-          await frame();
-          trail.push(journey.scrollTop);
-        }
-        const end = trail.at(-1)!;
-        // It may slow down softly, but not stop and set off again.
-        const steps = trail.slice(1).map((at, i) => Math.abs(at - trail[i]));
-        const flight = steps.filter((_, i) => Math.abs(trail[i] - end) > 40);
-        return { end: end / innerHeight, slowest: Math.min(...flight) };
-      },
-      [reach, frames] as const,
-    );
   const next = page.locator('.onward a[data-on="true"]');
 
   // Slow: the visitor stays where they left off, and still knows the way.
-  expect((await swipe(0.4, 60)).end).toBeLessThan(0.8);
+  expect((await swipe(page, 0.4, 60)).end).toBeLessThan(0.8);
   await expect(next).toHaveText("Next:Launch Site");
   await expect(next).toBeInViewport({ ratio: 1 });
-  expect((await swipe(-0.4, 60)).end).toBeLessThan(0.2);
+  expect((await swipe(page, -0.4, 60)).end).toBeLessThan(0.2);
 
   // Flicks carry further, up to the stop and never past it.
-  expect((await swipe(0.4, 10)).slowest).toBeGreaterThan(0.5);
-  const { end, slowest } = await swipe(0.6, 6);
+  expect((await swipe(page, 0.4, 10)).slowest).toBeGreaterThan(0.5);
+  const { end, slowest } = await swipe(page, 0.6, 6);
   expect(end).toBeCloseTo(2.5, 1);
   expect(slowest).toBeGreaterThan(0.5);
   await expect(page.locator(".launch-words")).toHaveCSS("opacity", "1", {
@@ -426,4 +426,52 @@ test("on a phone the finger leads, and a stop draws the visitor in gently", asyn
     timeout: 8000,
   });
   await expect(next).toHaveText("Board the Station");
+});
+
+test("on a phone the station shows one whole screen at a time", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "A wide screen shows the whole corridor.");
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(page, "en");
+  await page.locator("#station-inside").evaluate((at) => at.scrollIntoView());
+  const next = page.locator('.onward a[data-on="true"]');
+  const alone = async (index: number, onward: string) => {
+    for (const [i, screen] of (await page.locator(".screen").all()).entries())
+      await expect(screen).toHaveCSS("opacity", i === index ? "1" : "0", {
+        timeout: 12_000,
+      });
+    await expect(page.locator(".screen").nth(index)).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(next).toHaveText(`Next:${onward}`);
+  };
+
+  await alone(0, "Study and Training");
+  // Even a slow finger that lets go half way ends at a screen.
+  await swipe(page, 0.2, 40);
+  await alone(1, "Certificates");
+  await swipe(page, -0.2, 40);
+  await alone(0, "Study and Training");
+  await next.click();
+  await alone(1, "Certificates");
+  await next.click();
+  await alone(2, "Skills");
+  await swipe(page, 0.4, 6);
+  await alone(3, "Project Orbit");
+
+  // Chosen while passing by, a screen still waits behind its words.
+  await page.evaluate(() => {
+    const move = { top: innerHeight * 0.06, behavior: "instant" } as const;
+    document.querySelector(".journey")!.scrollBy(move);
+    document.querySelectorAll<HTMLElement>(".screen")[3].click();
+  });
+  await expect(page.getByRole("dialog", { name: "Skills" })).toBeVisible();
+  await page.waitForTimeout(1500);
+  const past = await page
+    .locator("#skills")
+    .evaluate((at) => at.getBoundingClientRect().top);
+  expect(Math.abs(past)).toBeLessThan(2);
 });

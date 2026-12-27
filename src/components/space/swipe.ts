@@ -6,13 +6,16 @@ const FLICK = 100;
 const NEAR = 0.6;
 /** Passing a stop by a little is not meant either. */
 const PASSED = 0.4;
+/** A finger that slips by this much did not mean to leave. */
+const SLIP = 0.05;
 /** Milliseconds of movement that tell the speed of a finger. */
 const RECENT = 80;
 
 /**
  * Where a finger that lifts leaves the visitor: as far as its own speed goes,
  * so a slow one stays in control. A stop near there draws them in, and none is
- * flown past.
+ * flown past. Stops within a screen of each other, as in the station, have no
+ * open space between them to stay in.
  */
 export function swipedTo(
   from: number,
@@ -22,7 +25,8 @@ export function swipedTo(
   screen: number,
 ) {
   const coasted = now + speed * COAST;
-  const moved = Math.sign(now - from);
+  const slipped = Math.abs(now - from) < SLIP * screen;
+  const moved = slipped ? 0 : Math.sign(now - from);
   const way = Math.abs(speed) > FLICK ? Math.sign(speed) : moved;
   const onward = !moved || way === moved;
   const near = stops.filter((stop) => {
@@ -35,8 +39,12 @@ export function swipedTo(
     );
   });
   const [first] = near.sort((a, b) => (a - b) * way);
-  const inside = Math.min(Math.max(coasted, stops[0]), stops.at(-1)!);
-  return first ?? inside;
+  if (first !== undefined) return first;
+  const before = stops.findLast((stop) => stop <= now);
+  const after = stops.find((stop) => stop > now);
+  if (before !== undefined && after !== undefined && after - before < screen)
+    return way < 0 ? before : after;
+  return Math.min(Math.max(coasted, stops[0]), stops.at(-1)!);
 }
 
 /**

@@ -11,7 +11,7 @@ import {
 
 import { IconHandFinger } from "@tabler/icons-react";
 
-import { education } from "@/data/portfolio";
+import { education, stationScreens } from "@/data/portfolio";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/types";
 import { GALAXY, isTall } from "./layout";
@@ -72,6 +72,8 @@ export function SpacePage({ locale, dict }: Props) {
   const [reached, setReached] = useState(0);
   /** The last stop on the way so far. */
   const [passed, setPassed] = useState(0);
+  /** On a phone: the screen of the station the visitor stands at. */
+  const [screen, setScreen] = useState(0);
   // After a quick scroll the picture is still flying: words over it would hide
   // what passes behind them.
   const stop = aim === reached ? aim : -1;
@@ -113,6 +115,9 @@ export function SpacePage({ locale, dict }: Props) {
       const at = stopAt(progress);
       setAim(at);
       setPassed(at < 0 ? Math.floor(progress) : at);
+      const last = stationScreens.length - 1;
+      const tall = isTall(innerWidth / innerHeight);
+      setScreen(tall ? Math.round(walk * last) : last);
     };
     travel.current = scroll;
     const resize = () => {
@@ -330,7 +335,13 @@ export function SpacePage({ locale, dict }: Props) {
           here={stop === 5}
           onFocus={bring}
         />
-        <Onward passed={passed} hidden={stop === 0} words={space} />
+        <Onward
+          passed={passed}
+          screen={screen}
+          hidden={stop === 0}
+          locale={locale}
+          words={space}
+        />
       </div>
     </main>
   );

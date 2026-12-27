@@ -40,6 +40,14 @@ describe("swipedTo", () => {
     expect(swipe(1200, 1200)).toBe(1200);
   });
 
+  it("goes from screen to screen where stops are close together", () => {
+    const rooms = (from: number, now: number) =>
+      swipedTo(from, now, 0, [0, 800, 1600], 1000);
+    expect(rooms(0, 100)).toBe(800);
+    expect(rooms(800, 650)).toBe(0);
+    expect(rooms(800, 830)).toBe(800);
+  });
+
   it("stays between the first stop and the last", () => {
     expect(swipe(5000, 5000, 900)).toBe(5000);
     expect(swipe(0, 0, -900)).toBe(0);

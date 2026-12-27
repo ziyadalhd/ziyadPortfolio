@@ -3,7 +3,6 @@ import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { stationScreens, type Experience } from "@/data/portfolio";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/types";
-import { scrollerOf } from "./scroller";
 
 type Props = {
   ref: RefObject<HTMLDivElement | null>;
@@ -32,15 +31,10 @@ export function StationInside(props: Props) {
   const [open, setOpen] = useState(false);
   const chosen = stationScreens[index];
 
-  /** The keyboard may reach a screen before the journey does. */
-  const reach = (i: number) => {
-    const { offsetTop, offsetHeight } = ref.current!;
-    const scroller = scrollerOf(ref.current!.closest(".journey")!);
-    const way = offsetHeight - scroller.clientHeight;
-    const walk = (i + 1) / stationScreens.length;
-    scroller.scrollTo({ top: offsetTop + walk * way });
-  };
+  /** A chosen screen may be passing by, and the keyboard is ahead of the journey. */
+  const reach = (i: number) => ref.current!.children[i].scrollIntoView();
   const choose = (i: number) => {
+    reach(i);
     setIndex(i);
     setOpen(true);
     onChoose(i);
@@ -58,7 +52,11 @@ export function StationInside(props: Props) {
       data-here={here}
       data-chosen={open}
     >
-      <div ref={ref} id="station-inside" className="stretch" />
+      <div ref={ref} id="station-inside" className="stretch">
+        {stationScreens.map(({ id }) => (
+          <i key={id} id={id} />
+        ))}
+      </div>
       <div className="hold">
         <ul className="screens">
           {stationScreens.map(({ id, name, items }, i) => (

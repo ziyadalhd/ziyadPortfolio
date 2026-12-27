@@ -7,6 +7,7 @@ import {
   corridorAt,
   CORRIDOR_SIZE,
   DOOR,
+  enterTo,
   SCREENS,
   viewAt,
   walkTo,
@@ -22,17 +23,18 @@ const within = (place: THREE.Vector3, aspect: number) =>
   place.clone().applyMatrix4(corridorAt(aspect).invert());
 
 describe.each([WIDE, PHONE])("boarding (%f)", (aspect) => {
-  const stand = walkTo(0, aspect);
+  const viewOf = (progress: number) =>
+    viewAt(progress, enterTo(progress, 0, aspect), aspect);
 
   it("starts where the flight to the station ends", () => {
     const { place } = boardingAt(2, aspect);
     expect(place.distanceTo(astronautAt(2, aspect)!.place)).toBeLessThan(1e-6);
-    expect(viewAt(2.0001, stand, aspect).eye.length()).toBeLessThan(0.01);
+    expect(viewOf(2.0001).eye.length()).toBeLessThan(0.01);
   });
 
   it("goes through the open door, not the wall", () => {
     for (const progress of steps) {
-      const eye = within(viewAt(progress, stand, aspect).eye, aspect);
+      const eye = within(viewOf(progress).eye, aspect);
       if (Math.abs(eye.z - DOOR) < 1)
         expect(Math.hypot(eye.x, eye.y)).toBeLessThan(0.7);
     }
@@ -40,7 +42,7 @@ describe.each([WIDE, PHONE])("boarding (%f)", (aspect) => {
 
   it("is inside before the camera's near plane reaches the door", () => {
     for (let progress = 2; progress <= 3; progress += 0.001) {
-      const { eye, inside } = viewAt(progress, stand, aspect);
+      const { eye, inside } = viewOf(progress);
       const gap = (within(eye, aspect).z - DOOR) * CORRIDOR_SIZE * 0.7;
       if (!inside) expect(gap).toBeGreaterThan(0.012);
     }
@@ -48,7 +50,7 @@ describe.each([WIDE, PHONE])("boarding (%f)", (aspect) => {
 
   it("keeps the astronaut ahead of the visitor", () => {
     for (const progress of steps) {
-      const eye = within(viewAt(progress, stand, aspect).eye, aspect);
+      const eye = within(viewOf(progress).eye, aspect);
       const guide = within(boardingAt(progress, aspect).place, aspect);
       expect(eye.z - guide.z).toBeGreaterThan(1);
     }
@@ -58,6 +60,7 @@ describe.each([WIDE, PHONE])("boarding (%f)", (aspect) => {
     const poses = [
       ...Array.from({ length: 41 }, (_, i) => walkTo(i / 40, aspect)),
       ...SCREENS.map((_, i) => closeTo(i, aspect)),
+      ...steps.map((progress) => enterTo(Math.min(progress, 3), 0, aspect)),
     ];
     for (const { eye } of poses) expect(Math.abs(eye.x)).toBeLessThan(0.9);
   });
